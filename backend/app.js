@@ -36,13 +36,11 @@ const allowedOrigins = (
     process.env.CLIENT_URL || "http://localhost:5173"
 )
     .split(",")
-    .map(url => url.trim())
+    .map(origin => origin.trim())
     .filter(Boolean);
 
 app.use(cors({
-
     origin: (origin, callback) => {
-
         if (!origin || allowedOrigins.includes(origin)) {
             return callback(null, true);
         }
@@ -52,23 +50,19 @@ app.use(cors({
 
         callback(error);
     },
-
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-
     allowedHeaders: ["Content-Type", "Authorization"]
 }));
 
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/", (req, res) => {
-
     res.json({
         message: "HireNova AI API is running"
     });
 });
 
 app.get("/api/health", (req, res) => {
-
     const connected = mongoose.connection.readyState === 1;
 
     res.status(connected ? 200 : 503).json({
@@ -77,40 +71,21 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-app.use(notFound);
-
+// Rate limiting
+app.use("/api", apiLimiter);
 app.use("/api/auth/login", authLimiter);
 app.use("/api/auth/register", authLimiter);
 
-console.log({
-    authRoutes: typeof authRoutes,
-    companyRoutes: typeof companyRoutes,
-    jobRoutes: typeof jobRoutes,
-    applicationRoutes: typeof applicationRoutes,
-    profileRoutes: typeof profileRoutes,
-    aiRoutes: typeof aiRoutes,
-    adminRoutes: typeof adminRoutes,
-    apiLimiter: typeof apiLimiter,
-    authLimiter: typeof authLimiter,
-    aiLimiter: typeof aiLimiter,
-    notFound: typeof notFound,
-    errorHandler: typeof errorHandler
-});
-
+// API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/company", companyRoutes);
 app.use("/api/job", jobRoutes);
 app.use("/api/application", applicationRoutes);
 app.use("/api/profile", profileRoutes);
-app.use("/api/ai", aiRoutes);
+app.use("/api/ai", aiLimiter, aiRoutes);
 app.use("/api/admin", adminRoutes);
-console.log("apiLimiter:", typeof apiLimiter);
-console.log("authLimiter:", typeof authLimiter);
-console.log("aiLimiter:", typeof aiLimiter);
 
-console.log("notFound:", typeof notFound);
-console.log("errorHandler:", typeof errorHandler);
-
+// Always keep these last
 app.use(notFound);
 app.use(errorHandler);
 

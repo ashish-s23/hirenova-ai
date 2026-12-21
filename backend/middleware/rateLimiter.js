@@ -1,49 +1,38 @@
-const notFound = (req, res) => {
+const { rateLimit } = require("express-rate-limit");
 
-    res.status(404).json({
-        message: "API route not found"
-    });
-};
-
-const errorHandler = (err, req, res, next) => {
-
-    if (res.headersSent) {
-        return next(err);
+const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 300,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: {
+        message: "Too many requests. Please try again later."
     }
+});
 
-    let status = err.status || err.statusCode || 500;
-
-    let message = err.message || "Internal server error";
-
-    if (err.name === "ValidationError") {
-        status = 400;
-        message = "Invalid input data";
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 15,
+    skipSuccessfulRequests: true,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: {
+        message: "Too many authentication attempts."
     }
+});
 
-    if (err.name === "CastError") {
-        status = 400;
-        message = "Invalid ID";
+const aiLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 10,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: {
+        message: "AI request limit reached. Try again later."
     }
-
-    if (err.code === 11000) {
-        status = 409;
-        message = "Record already exists";
-    }
-
-    if (err.code === "LIMIT_FILE_SIZE") {
-        status = 413;
-        message = "Resume file is too large";
-    }
-
-    if (status >= 500) {
-        console.error(err.name, err.code || status);
-        message = "Internal server error";
-    }
-
-    res.status(status).json({ message });
-};
+});
 
 module.exports = {
-    notFound,
-    errorHandler
+    apiLimiter,
+    authLimiter,
+    aiLimiter
 };

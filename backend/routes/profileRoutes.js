@@ -1,6 +1,7 @@
 const express = require("express");
 
 const {
+    autofillResume,
     updateProfile,
     getMyProfile,
     uploadResume,
@@ -17,6 +18,8 @@ const roleMiddleware = require("../middleware/roleMiddleware");
 const upload = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
+
+router.post("/resume/autofill", authMiddleware, roleMiddleware("candidate"), autofillResume);
 
 router.put(
     "/update",

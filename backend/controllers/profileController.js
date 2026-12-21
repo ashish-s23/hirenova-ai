@@ -93,6 +93,23 @@ const getMyProfile = async (req, res) => {
     }
 };
 
+// Return a private draft only. Profile changes use the existing save action.
+const autofillResume = async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    try {
+        const profile = await Profile.findOne({ userId: req.user._id }).select("+resumeData");
+        const bytes = await readResumeBuffer(profile);
+        const extractText = require("../utils/resumeParser");
+        const profileFromResume = require("../utils/profileFromResume");
+        const text = await extractText(bytes, { first: 5 });
+        return res.json({ fields: profileFromResume(text) });
+    } catch (error) {
+        return res.status(error.status === 404 ? 404 : 422).json({
+            message: "Couldn't read the saved PDF. Try a text-based PDF or fill in the profile manually."
+        });
+    }
+};
+
 const uploadResume = async (req, res) => {
     try {
         if (!req.file) return res.status(400).json({ message: "Please upload a resume" });
@@ -291,6 +308,7 @@ const deleteResume = async (req, res) => {
 
 
 module.exports = {
+    autofillResume,
     updateProfile,
     getMyProfile,
     uploadResume,

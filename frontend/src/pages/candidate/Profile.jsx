@@ -30,6 +30,42 @@ const Profile = () => {
     const [file, setFile] = useState(null);
     const [uploading, setUploading] = useState(false);
 
+    const [notice,setNotice] = useState("");
+    const [reading,setReading] = useState(false);
+    const [fileKey,setFileKey] = useState(0);
+
+    async function autofill() {
+        setReading(true);
+        setNotice("");
+        try {
+            const {data} = await api.post("/profile/resume/autofill");
+            const fields = data.fields || {};
+            const next = {...form};
+            const added = [];
+            for (const [key,label] of Object.entries({
+                phone:"phone", location:"location", bio:"bio", github:"GitHub",
+                linkedin:"LinkedIn", portfolio:"portfolio", education:"education", experience:"experience"
+            })) {
+                const empty = Array.isArray(form[key]) ? !form[key].length : !form[key].trim();
+                if (empty && fields[key]?.length) {
+                    next[key] = fields[key];
+                    added.push(label);
+                }
+            }
+            if (fields.skills?.length) {
+                next.skills = cleanSkills([...form.skills,...fields.skills]);
+                if (next.skills.length > form.skills.length) added.push("skills");
+            }
+            setForm(next);
+            setNotice(added.length
+                ? "Filled " + added.join(", ") + ". Review the changes below and select Save profile."
+                : Object.keys(fields).length ? "No new fields to fill. Your current entries were kept."
+                : "No details detected. Try a PDF with selectable text or enter your details below.");
+        } catch {
+            setNotice("Your PDF is saved, but autofill couldn't read it. Retry or enter your details below.");
+        } finally { setReading(false); }
+    }
+
     const fetchProfile = async () => {
 
         try {
@@ -113,6 +149,7 @@ const Profile = () => {
             await api.put("/profile/update", {...form, skills});
             setForm(prev=>({...prev,skills}));
             setDraft("");
+            setNotice("");
             toast.success("Profile updated successfully");
 
         } catch (error) {
@@ -148,7 +185,10 @@ const Profile = () => {
             setResumeAvailable(true);
             setFile(null);
 
+            setFileKey(n=>n+1);
+            setUploading(false);
             toast.success("Resume uploaded");
+            await autofill();
 
         } catch (error) {
 
@@ -186,6 +226,7 @@ const Profile = () => {
             setResume(null);
             setResumeAvailable(false);
 
+            setNotice("");
             toast.success("Resume deleted");
 
         } catch (error) {
@@ -200,8 +241,75 @@ const Profile = () => {
         <div className="space-y-5">
             <h1 className="text-3xl font-bold">My profile</h1>
             <PicturePicker/>
+            <fieldset disabled={uploading || reading || saving} className="panel min-w-0 space-y-4">
+
+                <h2 className="text-xl font-bold">
+                    Resume
+                </h2>
+
+                <p className="text-sm text-slate-500">
+                    Upload a text-based PDF (up to 5 MB) to fill blank fields and add skills from the first five pages. Review the results before saving. Recruiters whose jobs you apply to can access your resume.
+                </p>
+
+                <input
+                    type="file" key={fileKey}
+                    accept="application/pdf,.pdf"
+                    aria-label="Choose resume PDF" className="field"
+                    onChange={e => setFile(e.target.files[0])}
+                />
+
+                <button
+                    onClick={uploadResume}
+                    disabled={!file}
+                    className="btn-primary"
+                >
+                    {uploading ? "Uploading..." : "Upload & autofill"}
+                </button>
+
+                {resumeAvailable && !file && <button type="button" className="btn-secondary ml-2" onClick={autofill}>Autofill from saved PDF</button>}
+                {resume?.filename && (
+
+                    <div className="rounded-lg bg-slate-100 p-4">
+
+                        <p className="mb-3 font-medium">
+                            {resume.originalName}
+                        </p>
+
+                        {!resumeAvailable && <p className="mb-3 text-sm text-amber-800">This previously uploaded file is no longer available. Upload your PDF again to enable matching and downloads.</p>}
+                        {resumeAvailable && <p className="mb-3 text-sm text-emerald-700">Resume available</p>}
+                        <div className="flex flex-wrap gap-3">
+
+                            <button
+                                disabled={!resumeAvailable}
+                                onClick={handleDownload}
+                                className="btn-secondary"
+                            >
+                                Download
+                            </button>
+
+                            <button
+                                onClick={deleteResume}
+                                className="rounded-lg bg-red-600
+                                px-5 py-3 text-white"
+                            >
+                                Delete
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                )}
+
+            </fieldset>
+
+            <div role="status" aria-live="polite">
+                {(reading || notice) && <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+                    {reading ? "Reading your resume…" : notice}
+                </div>}
+            </div>
             <form autoComplete="off" onSubmit={saveProfile}>
-                <fieldset disabled={saving} className="min-w-0 space-y-5">
+                <fieldset disabled={saving || uploading || reading} className="min-w-0 space-y-5">
                     <section className="panel space-y-4">
                         <h2 className="text-xl font-bold">Personal details</h2>
                         <div className="grid gap-4 sm:grid-cols-2">
@@ -244,67 +352,6 @@ const Profile = () => {
                     <div className="flex justify-end"><button className="btn-primary">{saving?"Saving…":"Save profile"}</button></div>
                 </fieldset>
             </form>
-            <div className="panel space-y-4">
-
-                <h2 className="text-xl font-bold">
-                    Resume
-                </h2>
-
-                <p className="text-sm text-slate-500">
-                    Upload a PDF (maximum 5 MB). Files are stored in MongoDB. Recruiters whose jobs you apply to can access your resume.
-                </p>
-
-                <input
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    aria-label="Choose resume PDF" className="field"
-                    onChange={e => setFile(e.target.files[0])}
-                />
-
-                <button
-                    onClick={uploadResume}
-                    disabled={uploading}
-                    className="btn-primary"
-                >
-                    {uploading ? "Uploading..." : "Upload Resume"}
-                </button>
-
-                {resume?.filename && (
-
-                    <div className="rounded-lg bg-slate-100 p-4">
-
-                        <p className="mb-3 font-medium">
-                            {resume.originalName}
-                        </p>
-
-                        {!resumeAvailable && <p className="mb-3 text-sm text-amber-800">This previously uploaded file is no longer available. Upload your PDF again to enable matching and downloads.</p>}
-                        {resumeAvailable && <p className="mb-3 text-sm text-emerald-700">Resume available</p>}
-                        <div className="flex flex-wrap gap-3">
-
-                            <button
-                                disabled={!resumeAvailable}
-                                onClick={handleDownload}
-                                className="btn-secondary"
-                            >
-                                Download
-                            </button>
-
-                            <button
-                                onClick={deleteResume}
-                                className="rounded-lg bg-red-600
-                                px-5 py-3 text-white"
-                            >
-                                Delete
-                            </button>
-
-                        </div>
-
-                    </div>
-
-                )}
-
-            </div>
-
         </div>
     );
 };

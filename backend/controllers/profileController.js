@@ -2,13 +2,8 @@ const Profile = require("../models/Profile");
 const Application = require("../models/Application");
 const Job = require("../models/Job");
 const mongoose = require("mongoose");
-const fs = require("fs");
-const path = require("path");
-
-const resumeDirectory = path.join(
-    __dirname,
-    "../uploads/resumes"
-);
+const crypto = require("node:crypto");
+const { isValidPdf, cleanOriginalName, readResumeBuffer, legacyResumeExists, removeLegacyResume } = require("../services/resumeStorage");
 
 const updateProfile = async (req, res) => {
     try {
@@ -75,9 +70,19 @@ const getMyProfile = async (req, res) => {
             });
         }
 
+        let resumeAvailable = false;
+        if (profile.resume?.filename) {
+            resumeAvailable = Boolean(await Profile.exists({
+                userId: req.user._id,
+                "resume.filename": profile.resume.filename,
+                resumeData: { $exists: true, $ne: null }
+            })) || await legacyResumeExists(profile.resume);
+        }
+
         res.status(200).json({
             message: "Profile fetched successfully",
-            profile
+            profile,
+            resumeAvailable
         });
 
     } catch (error) {
@@ -89,123 +94,44 @@ const getMyProfile = async (req, res) => {
 };
 
 const uploadResume = async (req, res) => {
-
-    let saved = false;
-
     try {
+        if (!req.file) return res.status(400).json({ message: "Please upload a resume" });
+        if (!isValidPdf(req.file.buffer)) return res.status(400).json({ message: "Invalid PDF file" });
 
-        if (!req.file) {
-            return res.status(400).json({
-                message: "Please upload a resume"
-            });
-        }
+        const oldProfile = await Profile.findOne({ userId: req.user._id });
+        const resume = {
+            filename: crypto.randomUUID() + ".pdf",
+            originalName: cleanOriginalName(req.file.originalname),
+            uploadedAt: new Date(),
+            storage: "mongodb"
+        };
 
-        const buffer = await fs.promises.readFile(
-            req.file.path
-        );
-
-        // Basic PDF signature validation
-        if (buffer.subarray(0, 5).toString() !== "%PDF-") {
-
-            return res.status(400).json({
-                message: "Invalid PDF file"
-            });
-        }
-
-        const oldProfile = await Profile.findOne({
-            userId: req.user._id
-        });
-
+        // Metadata and binary data are updated in a single MongoDB document.
         const profile = await Profile.findOneAndUpdate(
-            {
-                userId: req.user._id
-            },
-            {
-                resume: {
-                    filename: req.file.filename,
-                    originalName: req.file.originalname,
-                    uploadedAt: new Date()
-                }
-            },
-            {
-                new: true,
-                upsert: true,
-                runValidators: true
-            }
+            { userId: req.user._id },
+            { $set: { resume, resumeData: req.file.buffer } },
+            { new: true, upsert: true, runValidators: true }
         );
-
-        saved = true;
-
-        // Remove previous resume
-        if (oldProfile?.resume?.filename) {
-
-            const oldPath = path.join(
-                resumeDirectory,
-                oldProfile.resume.filename
-            );
-
-            await fs.promises.unlink(oldPath)
-                .catch(() => {});
-        }
-
-        res.status(200).json({
-            message: "Resume uploaded successfully",
-            resume: profile.resume
-        });
-
+        await removeLegacyResume(oldProfile?.resume);
+        res.status(200).json({ message: "Resume uploaded successfully", resume: profile.resume, resumeAvailable: true });
     } catch (error) {
-
-        res.status(500).json({
-            message: "Failed to upload resume"
-        });
-
-    } finally {
-
-        // Remove invalid or unsuccessfully saved files
-        if (req.file && !saved) {
-
-            await fs.promises.unlink(req.file.path)
-                .catch(() => {});
-        }
+        res.status(500).json({ message: "Failed to upload resume" });
     }
 };
 
+function sendResume(res, profile, buffer) {
+    res.set("Cache-Control", "private, no-store");
+    res.attachment(cleanOriginalName(profile.resume.originalName));
+    res.type("application/pdf");
+    return res.send(buffer);
+}
+
 const downloadResume = async (req, res) => {
     try {
-
-        const profile = await Profile.findOne({
-            userId: req.user._id
-        });
-
-        if (!profile?.resume?.filename) {
-
-            return res.status(404).json({
-                message: "Resume not found"
-            });
-        }
-
-        const filePath = path.join(
-            resumeDirectory,
-            profile.resume.filename
-        );
-
-        if (!fs.existsSync(filePath)) {
-
-            return res.status(404).json({
-                message: "Resume file not found"
-            });
-        }
-
-        res.download(
-            filePath,
-            profile.resume.originalName
-        );
-
+        const profile = await Profile.findOne({ userId: req.user._id }).select("+resumeData");
+        return sendResume(res, profile, await readResumeBuffer(profile));
     } catch (error) {
-
-        res.status(500).json({
-            message: "Failed to download resume"
-        });
+        return res.status(error.status || 500).json({ message: error.status ? error.message : "Failed to download resume" });
     }
 };
 
@@ -303,40 +229,14 @@ const downloadApplicantResume = async (req, res) => {
 
         const profile = await Profile.findOne({
             userId: application.applicant
-        });
+        }).select("+resumeData");
 
-        if (!profile?.resume?.filename) {
-
-            return res.status(404).json({
-                message: "Resume not found"
-            });
-        }
-
-        const filePath = path.join(
-            resumeDirectory,
-            profile.resume.filename
-        );
-
-        if (!fs.existsSync(filePath)) {
-
-            return res.status(404).json({
-                message: "Resume file not found"
-            });
-        }
-
-        res.download(
-            filePath,
-            profile.resume.originalName
-        );
+        return sendResume(res, profile, await readResumeBuffer(profile));
 
     } catch (error) {
-
-        res.status(500).json({
-            message: "Failed to download resume"
-        });
+        return res.status(error.status || 500).json({ message: error.status ? error.message : "Failed to download resume" });
     }
 };
-
 
 const deleteResume = async (req, res) => {
     try {
@@ -347,7 +247,7 @@ const deleteResume = async (req, res) => {
                 "resume.filename": { $exists: true }
             },
             {
-                $unset: { resume: 1 }
+                $unset: { resume: 1, resumeData: 1 }
             },
             {
                 new: false
@@ -361,15 +261,7 @@ const deleteResume = async (req, res) => {
             });
         }
 
-        const filePath = path.join(
-            resumeDirectory,
-            profile.resume.filename
-        );
-
-        await fs.promises.unlink(filePath)
-            .catch(error => {
-                console.error("File cleanup failed:", error.message);
-            });
+        await removeLegacyResume(profile.resume);
 
         res.status(200).json({
             message: "Resume deleted successfully"

@@ -3,7 +3,7 @@ const Job = require("../models/Job");
 const ResumeAnalysis = require("../models/ResumeAnalysis");
 
 const mongoose = require("mongoose");
-const path = require("path");
+const { readResumeBuffer } = require("../services/resumeStorage");
 
 const extractResumeText = require("../utils/resumeParser");
 
@@ -13,63 +13,23 @@ const {
     generateSuggestions
 } = require("../utils/jobMatcher");
 
-const resumeDirectory = path.join(
-    __dirname,
-    "../uploads/resumes"
-);
-
-
 const readCandidateResume = async (userId) => {
-
-    const profile = await Profile.findOne({
-        userId
-    });
-
-    if (!profile?.resume?.filename) {
-
-        const error = new Error(
-            "Please upload your resume first"
-        );
-
-        error.status = 404;
-        throw error;
-    }
-
-    const filePath = path.join(
-        resumeDirectory,
-        path.basename(profile.resume.filename)
-    );
-
+    const profile = await Profile.findOne({ userId }).select("+resumeData");
+    // Storage failures retain their specific missing-file response.
+    const buffer = await readResumeBuffer(profile);
     let resumeText;
-
     try {
-
-        resumeText = await extractResumeText(filePath);
-
-    } catch (error) {
-
-        if (error.code === "ENOENT") {
-
-            const missing = new Error("Resume file not found");
-            missing.status = 404;
-            throw missing;
-        }
-
-        const invalid = new Error("Unable to read resume PDF");
-        invalid.status = 422;
-        throw invalid;
-    }
-
-    if (!resumeText) {
-
-        const error = new Error(
-            "No readable text found in resume"
-        );
-
+        resumeText = await extractResumeText(buffer);
+    } catch {
+        const error = new Error("Unable to read resume PDF");
         error.status = 422;
         throw error;
     }
-
+    if (!resumeText) {
+        const error = new Error("No readable text found in resume");
+        error.status = 422;
+        throw error;
+    }
     return resumeText;
 };
 

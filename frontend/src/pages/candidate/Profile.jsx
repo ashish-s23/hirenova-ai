@@ -21,6 +21,7 @@ const Profile = () => {
     });
 
     const [resume, setResume] = useState(null);
+    const [resumeAvailable, setResumeAvailable] = useState(false);
     const [file, setFile] = useState(null);
     const [uploading, setUploading] = useState(false);
 
@@ -44,6 +45,7 @@ const Profile = () => {
             });
 
             setResume(p.resume || null);
+            setResumeAvailable(res.data.resumeAvailable ?? Boolean(p.resume?.filename));
 
         } catch (error) {
 
@@ -136,6 +138,7 @@ const Profile = () => {
             );
 
             setResume(res.data.resume);
+            setResumeAvailable(true);
             setFile(null);
 
             toast.success("Resume uploaded");
@@ -174,6 +177,7 @@ const Profile = () => {
             await api.delete("/profile/resume");
 
             setResume(null);
+            setResumeAvailable(false);
 
             toast.success("Resume deleted");
 
@@ -331,8 +335,7 @@ const Profile = () => {
                 </h2>
 
                 <p className="text-sm text-slate-500">
-                    Upload your resume in PDF format. Maximum 5 MB.
-                    Recruiters whose jobs you apply to can access it.
+                    Upload a PDF (maximum 5 MB). Files are stored in MongoDB. Recruiters whose jobs you apply to can access your resume.
                 </p>
 
                 <input
@@ -358,9 +361,12 @@ const Profile = () => {
                             {resume.originalName}
                         </p>
 
+                        {!resumeAvailable && <p className="mb-3 text-sm text-amber-800">This previously uploaded file is no longer available. Upload your PDF again to enable matching and downloads.</p>}
+                        {resumeAvailable && <p className="mb-3 text-sm text-emerald-700">Resume available</p>}
                         <div className="flex flex-wrap gap-3">
 
                             <button
+                                disabled={!resumeAvailable}
                                 onClick={handleDownload}
                                 className="btn-secondary"
                             >

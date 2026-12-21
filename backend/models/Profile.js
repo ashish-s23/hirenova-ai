@@ -47,8 +47,19 @@ const profileSchema = new mongoose.Schema({
     resume: {
         filename: String,
         originalName: String,
-        uploadedAt: Date
+        uploadedAt: Date,
+        storage: { type: String, enum: ["mongodb"] }
+    },
+    // The bytes and metadata live together so replacements and deletions are atomic.
+    // Never select this field when serializing normal profiles.
+    resumeData: {
+        type: Buffer,
+        select: false,
+        validate: { validator: value => !value || value.length <= 5 * 1024 * 1024, message: "Resume exceeds 5 MB" }
     }
-}, { timestamps: true });
+}, {
+    timestamps: true,
+    toJSON: { transform: (_doc, ret) => { delete ret.resumeData; return ret; } }
+});
 
 module.exports = mongoose.model("Profile", profileSchema);

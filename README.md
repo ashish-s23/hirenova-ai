@@ -13,7 +13,7 @@ A MERN recruitment portfolio project for job discovery, application tracking, re
 
 React, Vite, Tailwind CSS, Axios, React Router, Node.js, Express, MongoDB/Mongoose, JWT, bcrypt, Multer, pdf-parse, Recharts, Jest and Supertest.
 
-Resume matching currently uses a deterministic skill dictionary and keyword coverage; **no Ollama model or external AI provider is required**. It is not an automated hiring decision or verified proficiency assessment. Resume PDFs are stored locally by the backend, not in Cloudinary. Use synthetic data when demonstrating the project.
+Resume matching currently uses a deterministic skill dictionary and keyword coverage; **no Ollama model or external AI provider is required**. It is not an automated hiring decision or verified proficiency assessment. Resume PDFs up to 5 MB are stored with their metadata in MongoDB, excluded from normal profile responses, and served only by authorized download/analysis routes. Use synthetic data when demonstrating the project.
 
 ## Quick start
 
@@ -84,7 +84,7 @@ Public job list: `GET /api/job?keyword=react&page=1&limit=12` returns `jobs`, `t
 
 ## Deployment notes
 
-Deploy the backend and frontend separately. Ensure your frontend host rewrites client-side routes to index.html. For persistent resume uploads, the backend needs a persistent volume for `backend/uploads/resumes` or an implemented private object storage service. Do not use an ephemeral disk for real applicant documents. Configure HTTPS, backups, least-privilege credentials and a data retention policy before using real personal data. The current project is a demonstration, not a production hiring system.
+Deploy the backend and frontend separately. Ensure your frontend host rewrites client-side routes to index.html. Resume uploads now persist in MongoDB across backend restarts. PDFs uploaded before this storage change may need to be uploaded again if their old temporary file was lost. MongoDB storage is limited by your database plan; for larger production workloads use private object storage and a reviewed retention policy. Configure HTTPS, backups, least-privilege credentials and a data retention policy before using real personal data. The current project is a demonstration, not a production hiring system.
 
 ## Author
 

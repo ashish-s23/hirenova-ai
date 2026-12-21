@@ -52,7 +52,7 @@ export default function ResumeWorkspace() {
 
     useEffect(() => {
         const controller = new AbortController();
-        api.get("/profile/me", { signal: controller.signal }).then(res => setProfile(res.data.profile))
+        api.get("/profile/me", { signal: controller.signal }).then(res => setProfile({ ...res.data.profile, resumeAvailable: res.data.resumeAvailable }))
             .catch(err => { if (!controller.signal.aborted && err.response?.status !== 404) setProfileError(getError(err)); })
             .finally(() => { if (!controller.signal.aborted) setProfileLoading(false); });
         return () => controller.abort();
@@ -79,7 +79,8 @@ export default function ResumeWorkspace() {
     }, [linkedId]);
 
     const options = linkedJob && !jobs.some(job => job._id === linkedJob._id) ? [linkedJob, ...jobs] : jobs;
-    const hasResume = Boolean(profile?.resume?.filename);
+    const hasResume = Boolean(profile?.resume?.filename && profile.resumeAvailable !== false);
+    const missingResume = Boolean(profile?.resume?.filename && profile.resumeAvailable === false);
     const jobSelected = options.some(job => job._id === selected);
 
     async function run(action) {
@@ -131,9 +132,9 @@ export default function ResumeWorkspace() {
             <div className="panel flex flex-wrap items-center justify-between gap-4">
                 <div className="min-w-0">
                     <p className="font-semibold">Your PDF resume</p>
-                    <p className="mt-1 break-all text-sm text-slate-500">{profileLoading ? "Checking your resume..." : profileError || (hasResume ? profile.resume.originalName : "No resume uploaded yet")}</p>
+                    <p className="mt-1 break-all text-sm text-slate-500">{profileLoading ? "Checking your resume..." : profileError || (hasResume ? profile.resume.originalName : missingResume ? "Previously uploaded file is missing. Please upload your PDF again." : "No resume uploaded yet")}</p>
                 </div>
-                <Link className="btn-secondary inline-flex items-center gap-2" to="/candidate/profile">{hasResume ? "Manage resume" : "Upload PDF"} <ArrowUpRight size={16} /></Link>
+                <Link className="btn-secondary inline-flex items-center gap-2" to="/candidate/profile">{hasResume ? "Manage resume" : missingResume ? "Upload PDF again" : "Upload PDF"} <ArrowUpRight size={16} /></Link>
             </div>
             <div className="flex flex-wrap gap-2 border-b border-slate-200">
                 {[["compare","Compare with a job",FileSearch],["recommendations","Job suggestions",Sparkles],["history","History",History]].map(([id,label,Icon]) => (

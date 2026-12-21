@@ -1,3 +1,5 @@
+import { PicturePicker } from "../../components/Avatar";
+import SkillEditor, { cleanSkills } from "../../components/SkillEditor";
 import { useEffect, useState } from "react";
 import api, {
     getError,
@@ -11,7 +13,7 @@ const Profile = () => {
     const [form, setForm] = useState({
         phone: "",
         bio: "",
-        skills: "",
+        skills: [],
         location: "",
         github: "",
         linkedin: "",
@@ -20,6 +22,9 @@ const Profile = () => {
         experience: []
     });
 
+    const [draft,setDraft] = useState("");
+    const [saving,setSaving] = useState(false);
+    const [status,setStatus] = useState("loading");
     const [resume, setResume] = useState(null);
     const [resumeAvailable, setResumeAvailable] = useState(false);
     const [file, setFile] = useState(null);
@@ -35,7 +40,7 @@ const Profile = () => {
             setForm({
                 phone: p.phone || "",
                 bio: p.bio || "",
-                skills: p.skills?.join(", ") || "",
+                skills: cleanSkills(p.skills),
                 location: p.location || "",
                 github: p.github || "",
                 linkedin: p.linkedin || "",
@@ -44,12 +49,15 @@ const Profile = () => {
                 experience: p.experience || []
             });
 
+            setStatus("ready");
             setResume(p.resume || null);
             setResumeAvailable(res.data.resumeAvailable ?? Boolean(p.resume?.filename));
 
         } catch (error) {
 
-            if (error.response?.status !== 404) {
+            if (error.response?.status === 404) setStatus("ready");
+            else {
+                setStatus("failed");
                 toast.error(getError(error));
             }
         }
@@ -97,21 +105,20 @@ const Profile = () => {
 
         e.preventDefault();
 
+        const pending = cleanSkills(draft);
+        if (draft.trim() && !pending.length) return toast.error("Enter a skill name or clear the skills input.");
+        const skills = cleanSkills([...form.skills,...pending]);
+        setSaving(true);
         try {
-
-            await api.put("/profile/update", {
-                ...form,
-                skills: form.skills.split(",")
-                    .map(skill => skill.trim())
-                    .filter(Boolean)
-            });
-
+            await api.put("/profile/update", {...form, skills});
+            setForm(prev=>({...prev,skills}));
+            setDraft("");
             toast.success("Profile updated successfully");
 
         } catch (error) {
 
             toast.error(getError(error));
-        }
+        } finally { setSaving(false); }
     };
 
     const uploadResume = async () => {
@@ -187,151 +194,60 @@ const Profile = () => {
         }
     };
 
+    if (status==="loading") return <p role="status">Loading profile…</p>;
+    if (status==="failed") return <button className="btn-secondary" onClick={fetchProfile}>Retry loading profile</button>;
     return (
-        <div className="space-y-6">
-
-            <h1 className="text-3xl font-bold">My Profile</h1>
-
-            <form onSubmit={saveProfile}
-                className="panel space-y-4">
-
-                {["phone", "location", "skills",
-                    "github", "linkedin", "portfolio"].map(field => (
-
-                    <div key={field}>
-
-                        <label className="mb-1 block capitalize">
-                            {field}
+        <div className="space-y-5">
+            <h1 className="text-3xl font-bold">My profile</h1>
+            <PicturePicker/>
+            <form autoComplete="off" onSubmit={saveProfile}>
+                <fieldset disabled={saving} className="min-w-0 space-y-5">
+                    <section className="panel space-y-4">
+                        <h2 className="text-xl font-bold">Personal details</h2>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {["phone","location"].map(field=><label key={field} className="hn-auth-label capitalize">{field}
+                                <input name={field} type={field==="phone"?"tel":"text"} className="field mt-2 font-normal" value={form[field]} onChange={handleChange}/>
+                            </label>)}
+                        </div>
+                        <label className="hn-auth-label">Professional bio
+                            <textarea name="bio" rows={3} className="field mt-2 font-normal" value={form.bio} onChange={handleChange} placeholder="What do you work on?"/>
                         </label>
-
-                        <input
-                            name={field}
-                            value={form[field]}
-                            onChange={handleChange}
-                            className="field"
-                            placeholder={field === "skills"
-                                ? "React, Node.js, MongoDB"
-                                : field}
-                        />
-
-                    </div>
-
-                ))}
-
-                <label>Professional Bio</label>
-
-                <textarea
-                    name="bio"
-                    value={form.bio}
-                    onChange={handleChange}
-                    className="field"
-                    rows={4}
-                />
-
-                <h2 className="text-xl font-bold">Education</h2>
-
-                {form.education.map((item, index) => (
-
-                    <div key={index}
-                        className="space-y-3 rounded-lg border p-4">
-
-                        {["institution", "degree", "fieldOfStudy",
-                            "startYear", "endYear"].map(key => (
-
-                            <input
-                                key={key}
-                                placeholder={key}
-                                type={key.endsWith("Year")
-                                    ? "number" : "text"}
-                                value={item[key] ?? ""}
-                                onChange={e => updateItem(
-                                    "education", index, key,
-                                    key.endsWith("Year")
-                                        ? e.target.value === ""
-                                            ? null
-                                            : Number(e.target.value)
-                                        : e.target.value
-                                )}
-                                className="field"
-                            />
-
-                        ))}
-
-                        <button type="button"
-                            className="text-red-600"
-                            onClick={() => removeItem("education", index)}>
-                            Remove
-                        </button>
-
-                    </div>
-
-                ))}
-
-                <button type="button"
-                    className="btn-secondary"
-                    onClick={() => addItem("education", {
-                        institution: "",
-                        degree: "",
-                        fieldOfStudy: ""
-                    })}>
-                    + Add Education
-                </button>
-
-                <h2 className="text-xl font-bold">Experience</h2>
-
-                {form.experience.map((item, index) => (
-
-                    <div key={index}
-                        className="space-y-3 rounded-lg border p-4">
-
-                        {["company", "position", "duration",
-                            "description"].map(key => (
-
-                            <input
-                                key={key}
-                                placeholder={key}
-                                value={item[key] || ""}
-                                onChange={e => updateItem(
-                                    "experience", index, key, e.target.value
-                                )}
-                                className="field"
-                            />
-
-                        ))}
-
-                        <button type="button"
-                            className="text-red-600"
-                            onClick={() => removeItem("experience", index)}>
-                            Remove
-                        </button>
-
-                    </div>
-
-                ))}
-
-                <button type="button"
-                    className="btn-secondary"
-                    onClick={() => addItem("experience", {
-                        company: "",
-                        position: "",
-                        duration: "",
-                        description: ""
-                    })}>
-                    + Add Experience
-                </button>
-
-                <div>
-                    <button className="btn-primary">
-                        Save Profile
-                    </button>
-                </div>
-
+                    </section>
+                    <SkillEditor skills={form.skills} draft={draft} setDraft={setDraft} onChange={skills=>setForm(prev=>({...prev,skills}))}/>
+                    <section className="panel">
+                        <h2 className="mb-4 text-xl font-bold">Professional links</h2>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {Object.entries({github:"GitHub",linkedin:"LinkedIn",portfolio:"Portfolio"}).map(([field,label])=>
+                                <label className="hn-auth-label" key={field}>{label}<input className="field mt-2 font-normal" placeholder="https://" inputMode="url" name={field} value={form[field]} onChange={handleChange}/></label>)}
+                        </div>
+                    </section>
+                    {["education","experience"].map(section=>{
+                        const school=section==="education";
+                        const fields=school?{institution:"Institution",degree:"Degree",fieldOfStudy:"Field of study",startYear:"Start year",endYear:"End year"}:{company:"Company",position:"Position",duration:"Duration",description:"Description"};
+                        return <section key={section} className="panel space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h2 className="text-xl font-bold capitalize">{section}</h2>
+                                <button type="button" className="text-sm font-semibold text-blue-700" onClick={()=>addItem(section,{})}>+ Add {section}</button>
+                            </div>
+                            {form[section].map((item,index)=><div key={index} className="grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2">
+                                {Object.entries(fields).map(([key,label])=>{
+                                    const year=key.endsWith("Year");
+                                    return <label key={key} className="hn-auth-label">{label}
+                                        <input type={year?"number":"text"} className="field mt-2 font-normal" value={item[key]??""}
+                                            onChange={e=>updateItem(section,index,key,year?(e.target.value===""?null:Number(e.target.value)):e.target.value)}/>
+                                    </label>;
+                                })}
+                                <button type="button" className="justify-self-start self-end py-3 text-sm text-red-700" onClick={()=>removeItem(section,index)}>Remove {section}</button>
+                            </div>)}
+                        </section>;
+                    })}
+                    <div className="flex justify-end"><button className="btn-primary">{saving?"Saving…":"Save profile"}</button></div>
+                </fieldset>
             </form>
-
             <div className="panel space-y-4">
 
                 <h2 className="text-xl font-bold">
-                    Resume Management
+                    Resume
                 </h2>
 
                 <p className="text-sm text-slate-500">
@@ -341,7 +257,7 @@ const Profile = () => {
                 <input
                     type="file"
                     accept="application/pdf,.pdf"
-                    className="field"
+                    aria-label="Choose resume PDF" className="field"
                     onChange={e => setFile(e.target.files[0])}
                 />
 

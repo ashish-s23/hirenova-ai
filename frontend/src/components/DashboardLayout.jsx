@@ -1,3 +1,4 @@
+import Avatar from "./Avatar";
 import { NavLink, Outlet } from "react-router-dom";
 import { LayoutDashboard, Briefcase, FileText, User, FileSearch, Building2, PlusCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -22,7 +23,7 @@ export default function DashboardLayout() {
     return (
         <div className="hn-dashboard">
             <aside className="hn-sidebar">
-                <div className="hn-sidebar-title flex items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-200 font-bold text-slate-900">{user.name?.trim()?.charAt(0)?.toUpperCase() || "H"}</span><div className="min-w-0"><h2 className="truncate font-bold">{user.name || "Your workspace"}</h2><p className="mt-0.5 text-xs capitalize text-slate-300">{user.role} workspace</p></div></div>
+                <div className="hn-sidebar-title flex items-center gap-3"><Avatar/><div className="min-w-0"><h2 className="truncate font-bold">{user.name || "Your workspace"}</h2><p className="mt-0.5 text-xs capitalize text-slate-300">{user.role} workspace</p></div></div>
                 <nav aria-label="Workspace navigation" className="hn-sidebar-nav space-y-0 md:space-y-1">{links.map(({name,path,Icon})=><NavLink key={path} to={path} end className={({isActive})=>"hn-sidebar-link"+(isActive?" active":"")}><Icon size={19} className="shrink-0"/>{name}</NavLink>)}</nav>
             </aside>
             <div className="hn-workspace"><Outlet/></div>

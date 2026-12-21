@@ -86,13 +86,13 @@ const analyzeResume = async (req, res) => {
             });
         }
 
-        const job = await Job.findById(id)
+        const job = await Job.findOne({ _id: id, status: "open" })
             .populate("company", "name");
 
         if (!job) {
 
             return res.status(404).json({
-                message: "Job not found"
+                message: "Open job not found"
             });
         }
 

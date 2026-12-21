@@ -1,120 +1,86 @@
 # HireNova AI
 
-AI-assisted recruitment and job management platform built using the MERN Stack.
+A MERN recruitment portfolio project for job discovery, application tracking, resume guidance and recruiter management.
 
-## Overview
+## What it does
 
-HireNova AI connects candidates and recruiters through a centralized recruitment platform. Candidates can discover jobs, upload resumes, track applications and receive skill-based job matching feedback. Recruiters can manage companies, publish jobs and review applicants. Administrators can monitor platform activity through a dedicated dashboard.
+- Candidates: browse and filter jobs, apply, manage a profile and PDF resume, compare resume keywords with an open job, explore skill-matched suggestions, and view or delete their comparison history.
+- Recruiters: manage companies and job listings, review applicant profiles for their own jobs, and update application statuses.
+- Administrators: monitor platform statistics, moderate listings and manage accounts.
+- The frontend uses lazy-loaded routes, paginated job search, responsive dashboards and clear loading, error and empty states.
 
-## Features
+## Technology
 
-### Candidate
-- Secure registration and login
-- Job search and filtering
-- Job application tracking
-- PDF resume upload
-- Resume skill extraction
-- Job matching percentage
-- Missing skill identification
-- Personalized job recommendations
+React, Vite, Tailwind CSS, Axios, React Router, Node.js, Express, MongoDB/Mongoose, JWT, bcrypt, Multer, pdf-parse, Recharts, Jest and Supertest.
 
-### Recruiter
-- Company registration and management
-- Job posting and management
-- Applicant monitoring
-- Application status management
+Resume matching currently uses a deterministic skill dictionary and keyword coverage; **no Ollama model or external AI provider is required**. It is not an automated hiring decision or verified proficiency assessment. Resume PDFs are stored locally by the backend, not in Cloudinary. Use synthetic data when demonstrating the project.
 
-### Admin
-- Platform statistics
-- User management
-- Account blocking and unblocking
-- Job moderation
-- Recruitment analytics
-- AI usage analytics
+## Quick start
 
-## Technology Stack
-
-| Category | Technology |
-|---|---|
-| Frontend | React.js, Vite, Tailwind CSS |
-| Backend | Node.js, Express.js |
-| Database | MongoDB Atlas, Mongoose |
-| Authentication | JWT, bcrypt |
-| Cloud Storage | Cloudinary |
-| Resume Parsing | PDF Parse |
-| AI Integration | Optional Ollama |
-| Data Visualization | Recharts |
-| Testing | Jest, Supertest, Postman |
-| Deployment | Render, Netlify |
-
-## Installation
-
-Clone the repository:
+Use Node.js 24 (the project was developed with Node 24).
 
 ```bash
-git clone YOUR_REPOSITORY_URL
-cd hirenova-ai
+git clone https://github.com/ashish-s23/hirenova-ai.git
+cd hirenova-ai/backend
+npm ci
 ```
 
-Install backend dependencies:
+Copy `.env.example` to `.env`. Set your own MongoDB URI and generate a fresh random JWT secret, for example:
 
 ```bash
-cd backend
-npm install
-```
-
-Create a `.env` file using `.env.example`.
-
-Start the backend:
-
-```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 npm run dev
 ```
 
-Install frontend dependencies in a separate terminal:
+In a **separate terminal** from the project root:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
 Frontend: http://localhost:5173
-
 Backend: http://localhost:8000
+Database readiness: http://localhost:8000/api/health
 
-## API Modules
+For local development, the frontend defaults to `http://localhost:8000/api`. For a deployed frontend, set `VITE_API_URL` to your backend's HTTPS API URL ending in `/api`. Set the backend's `CLIENT_URL` to the exact trusted frontend origin(s). Never commit real `.env` files.
 
-- `/api/auth`
-- `/api/company`
-- `/api/job`
-- `/api/application`
-- `/api/profile`
-- `/api/ai`
-- `/api/admin`
-- `/api/health`
+Admin setup: configure `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 12 characters) in the backend environment, then run `node scripts/createAdmin.js` from the backend directory. Public registration cannot grant admin privileges.
 
-## Security
+## Quality checks
 
-- Password hashing using bcrypt
-- JWT authentication
-- Role-based access control
-- API rate limiting
-- Helmet security headers
-- Restricted CORS configuration
-- Authenticated resume storage
+```bash
+cd backend
+npm test
+```
 
-## AI Resume Matching
+The security and matcher tests use mock users or pure functions and do not connect to a real database.
 
-The platform extracts technical skills from PDF resumes and compares them against job requirements. Optional Ollama integration provides additional generative feedback.
+```bash
+cd frontend
+npm run build
+npm run lint
+```
 
-Matching scores represent keyword-based skill coverage, not hiring probability or verified candidate proficiency. Hiring decisions remain with human recruiters.
+## Main API modules
 
-## Deployment
+| Endpoint | Purpose |
+| --- | --- |
+| /api/auth | Registration, authentication and current user |
+| /api/company | Company management |
+| /api/job | Open jobs, posting and editing |
+| /api/application | Job applications |
+| /api/profile | Profiles and authenticated PDF access |
+| /api/ai | Candidate resume matching, recommendations and history |
+| /api/admin | Admin-only platform management |
+| /api/health | Database readiness |
 
-Frontend: Add Netlify URL after deployment.
+Public job list: `GET /api/job?keyword=react&page=1&limit=12` returns `jobs`, `total`, `page`, `limit` and `totalPages`. The limit is capped at 50.
 
-Backend: Add Render URL after deployment.
+## Deployment notes
+
+Deploy the backend and frontend separately. Ensure your frontend host rewrites client-side routes to index.html. For persistent resume uploads, the backend needs a persistent volume for `backend/uploads/resumes` or an implemented private object storage service. Do not use an ephemeral disk for real applicant documents. Configure HTTPS, backups, least-privilege credentials and a data retention policy before using real personal data. The current project is a demonstration, not a production hiring system.
 
 ## Author
 

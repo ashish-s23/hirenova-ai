@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { FileSearch, ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import api, { getError } from "../../api/axios";
@@ -44,6 +46,10 @@ const CandidateDashboard = () => {
                 Manage your career opportunities.
             </p>
 
+            <section className="mb-6 flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-slate-900 p-6 text-white">
+                <div><FileSearch className="mb-3 text-blue-300" size={27} /><h2 className="text-xl font-bold">Find your skill match</h2><p className="mt-1 text-sm text-slate-300">Compare your uploaded PDF with open jobs and identify skills to learn.</p></div>
+                <Link to="/candidate/resume-match" className="btn-primary inline-flex items-center gap-2">Resume workspace <ArrowRight size={16} /></Link>
+            </section>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
                 {stats.map(stat => (

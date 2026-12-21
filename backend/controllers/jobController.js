@@ -2,6 +2,7 @@ const Job = require("../models/Job");
 const Company = require("../models/Company");
 const mongoose = require("mongoose");
 const Application = require("../models/Application");
+const { getPagination } = require("../utils/pagination");
 
 const postJob = async (req, res) => {
     try {
@@ -100,13 +101,22 @@ const getAllJobs = async (req, res) => {
             query.jobType = jobType;
         }
 
-        const jobs = await Job.find(query)
-            .populate("company", "name logo location")
-            .sort({ createdAt: -1 });
+        const { page, limit, skip } = getPagination(req.query);
+        const [jobs, total] = await Promise.all([
+            Job.find(query)
+                .populate("company", "name logo location")
+                .sort({ createdAt: -1, _id: -1 })
+                .skip(skip)
+                .limit(limit),
+            Job.countDocuments(query)
+        ]);
 
         res.status(200).json({
             message: "Jobs fetched successfully",
-            total: jobs.length,
+            total,
+            page,
+            limit,
+            totalPages: Math.ceil(total / limit),
             jobs
         });
 

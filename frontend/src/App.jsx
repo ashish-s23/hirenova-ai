@@ -29,6 +29,8 @@ const Profile = lazy(() =>
     import("./pages/candidate/Profile")
 );
 
+const ResumeWorkspace = lazy(() => import("./pages/candidate/ResumeWorkspace"));
+
 // Recruiter Pages
 const RecruiterDashboard = lazy(() =>
     import("./pages/recruiter/RecruiterDashboard")
@@ -150,6 +152,8 @@ const App = () => {
                                 <Route path="profile"
                                     element={<Profile />}
                                 />
+
+                                <Route path="resume-match" element={<ResumeWorkspace />} />
 
                             </Route>
 

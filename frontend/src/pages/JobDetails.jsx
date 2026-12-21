@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api, { getError } from "../api/axios";
 import toast from "react-hot-toast";
@@ -145,6 +145,12 @@ const JobDetails = () => {
                     ))}
 
                 </div>
+
+                {user?.role === "candidate" && job.status === "open" && (
+                    <Link to={`/candidate/resume-match?job=${job._id}`} className="btn-secondary inline-flex mr-3">
+                        Compare my resume
+                    </Link>
+                )}
 
                 {(!user || user.role === "candidate") && (
 

@@ -1,7 +1,8 @@
 import axios from "axios";
 
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL
+    baseURL: import.meta.env.VITE_API_URL || "http://localhost:8000/api",
+    timeout: 30000
 });
 
 api.interceptors.request.use(
@@ -21,7 +22,7 @@ api.interceptors.request.use(
 
 export const getError = (error) => {
     return error.response?.data?.message ||
-        "Something went wrong";
+        (error.code === "ECONNABORTED" ? "The request timed out. Please try again." : "Unable to complete the request. Check your connection and try again.");
 };
 
 export const downloadFile = async (url, filename) => {

@@ -9,6 +9,7 @@ const DashboardLayout = () => {
         { name: "Overview", path: "/candidate" },
         { name: "My Applications", path: "/candidate/applications" },
         { name: "My Profile", path: "/candidate/profile" },
+        { name: "Resume Match", path: "/candidate/resume-match" },
         { name: "Browse Jobs", path: "/jobs" }
     ];
 
@@ -27,7 +28,7 @@ const DashboardLayout = () => {
         <div className="mx-auto flex max-w-7xl flex-col
             gap-6 px-4 py-8 md:flex-row">
 
-            <aside className="panel h-fit w-full md:w-64">
+            <aside className="panel h-fit w-full md:w-64 md:shrink-0">
 
                 <h2 className="mb-5 text-xl font-bold capitalize">
                     {user.role} Dashboard

@@ -1,166 +1,65 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search, Briefcase, Users, Target } from "lucide-react";
+import { Search, Briefcase, FileSearch, ArrowUpRight, CheckCircle2, ArrowRight } from "lucide-react";
 import api, { getError } from "../api/axios";
 import JobCard from "../components/JobCard";
-import toast from "react-hot-toast";
+import { useAuth } from "../context/AuthContext";
 
-const Home = () => {
-
+export default function Home() {
     const [keyword, setKeyword] = useState("");
     const [jobs, setJobs] = useState([]);
-
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [total, setTotal] = useState(0);
     const navigate = useNavigate();
+    const { user } = useAuth();
 
     useEffect(() => {
-
-        const fetchJobs = async () => {
-
-            try {
-
-                const res = await api.get("/job");
-
-                setJobs((res.data.jobs || []).slice(0, 6));
-
-            } catch (error) {
-
-                toast.error(getError(error));
-            }
-        };
-
-        fetchJobs();
-
+        const controller = new AbortController();
+        api.get("/job", { params: { limit: 6 }, signal: controller.signal })
+            .then(res => { setJobs(res.data.jobs || []); setTotal(res.data.total || 0); })
+            .catch(err => { if (!controller.signal.aborted) setError(getError(err)); })
+            .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+        return () => controller.abort();
     }, []);
 
-    const handleSearch = (e) => {
-
-        e.preventDefault();
-
-        navigate(`/jobs?keyword=${encodeURIComponent(keyword)}`);
-    };
+    const next = user?.role === "candidate" ? "/candidate/resume-match" : user?.role === "recruiter" ? "/recruiter" : user?.role === "admin" ? "/admin" : "/register";
+    const action = user?.role === "candidate" ? "Compare my resume" : user ? "Open dashboard" : "Create an account";
 
     return (
         <>
-
-            <section className="bg-linear-to-br from-slate-950
-                to-blue-900 px-5 py-24 text-center text-white">
-
-                <span className="rounded-full bg-blue-500/20
-                    px-4 py-2 text-sm">
-
-                    Your next opportunity starts here
-
-                </span>
-
-                <h1 className="mx-auto mt-6 max-w-4xl
-                    text-4xl font-bold md:text-6xl">
-
-                    Find Your Dream Job with{" "}
-
-                    <span className="text-blue-400">
-                        HireNova AI
-                    </span>
-
-                </h1>
-
-                <p className="mx-auto mt-5 max-w-2xl text-slate-300">
-                    Explore career opportunities, connect with recruiters
-                    and manage your job applications in one place.
-                </p>
-
-                <form onSubmit={handleSearch}
-                    className="mx-auto mt-8 flex max-w-xl gap-2
-                    rounded-xl bg-white p-2">
-
-                    <input
-                        className="min-w-0 flex-1 px-3
-                        text-slate-900 outline-none"
-                        placeholder="Search job title or skills"
-                        value={keyword}
-                        onChange={(e) => setKeyword(e.target.value)}
-                    />
-
-                    <button className="btn-primary flex
-                        items-center gap-2">
-
-                        <Search size={18} />
-                        Search
-
-                    </button>
-
-                </form>
-
-            </section>
-
-            <section className="container-page">
-
-                <div className="grid gap-5 md:grid-cols-3">
-
-                    {[
-                        {
-                            Icon: Briefcase,
-                            title: "Find Jobs",
-                            text: "Explore jobs across different industries."
-                        },
-                        {
-                            Icon: Users,
-                            title: "Connect with Recruiters",
-                            text: "Apply directly to available opportunities."
-                        },
-                        {
-                            Icon: Target,
-                            title: "Track Applications",
-                            text: "Monitor your application status."
-                        }
-                    ].map(({ Icon, title, text }) => (
-
-                        <div key={title} className="panel">
-
-                            <Icon className="mb-4 text-blue-600"
-                                size={32} />
-
-                            <h2 className="text-xl font-bold">
-                                {title}
-                            </h2>
-
-                            <p className="mt-2 text-slate-500">
-                                {text}
-                            </p>
-
+            <section className="overflow-hidden border-b border-slate-200 bg-white">
+                <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-16 lg:grid-cols-[1.12fr_0.88fr] lg:py-24">
+                    <div>
+                        <p className="mb-5 flex items-center gap-2 text-sm font-semibold text-blue-700"><span className="h-2 w-2 rounded-full bg-blue-600"/> Career discovery and recruitment</p>
+                        <h1 className="text-4xl font-bold leading-tight tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">Your next career move starts with the <span className="text-blue-600">right match.</span></h1>
+                        <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">Discover open roles, understand how your resume aligns with job requirements, and manage your applications in one place.</p>
+                        <form onSubmit={e => { e.preventDefault(); navigate("/jobs?keyword=" + encodeURIComponent(keyword.trim())); }} className="mt-8 flex max-w-xl flex-wrap gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2 sm:flex-nowrap">
+                            <div className="flex min-w-0 flex-1 items-center gap-2 px-2"><Search size={20} className="shrink-0 text-slate-400"/><input aria-label="Search job title or skill" className="w-full min-w-32 bg-transparent py-3 outline-none" placeholder="Job title or skill" value={keyword} onChange={e=>setKeyword(e.target.value)}/></div>
+                            <button className="btn-primary">Find jobs <span aria-hidden="true">→</span></button>
+                        </form>
+                        <div className="mt-5 flex flex-wrap gap-2 text-sm"><span className="py-1.5 text-slate-500">Explore:</span>{["React","Data Analyst","Internship"].map(label=><Link key={label} to={"/jobs?keyword="+encodeURIComponent(label)} className="rounded-full border border-slate-200 px-3 py-1.5 hover:border-blue-500 hover:text-blue-600">{label}</Link>)}</div>
+                    </div>
+                    <div className="rounded-3xl bg-slate-950 p-6 text-white sm:p-9">
+                        <div className="mb-7 flex items-center justify-between gap-3"><div><p className="text-sm font-medium text-blue-300">Built for your career</p><h2 className="mt-1 text-2xl font-bold">A smarter job search</h2></div><FileSearch size={36} className="shrink-0 text-blue-300"/></div>
+                        <div className="space-y-3">
+                            {[["Discover opportunities", "Filter open jobs by title, location and type.", Briefcase],["Understand your skill gaps","Compare a PDF resume with job requirements.",FileSearch],["Track your progress","Follow your submitted applications.",CheckCircle2]].map(([title,description,Icon])=><div key={title} className="flex items-start gap-4 rounded-2xl border border-white/10 bg-white/5 p-4"><div className="rounded-xl bg-blue-500/20 p-3 text-blue-300"><Icon size={22}/></div><div><h3 className="font-semibold">{title}</h3><p className="mt-1 text-sm leading-relaxed text-slate-300">{description}</p></div></div>)}
                         </div>
-
-                    ))}
-
+                        <Link to={next} className="mt-6 inline-flex items-center gap-2 font-semibold text-blue-300 hover:text-white">{action} <ArrowUpRight size={17}/></Link>
+                    </div>
                 </div>
-
-                <div className="my-8 flex items-center justify-between">
-
-                    <h2 className="text-3xl font-bold">
-                        Latest Jobs
-                    </h2>
-
-                    <Link to="/jobs" className="text-blue-600">
-                        View all jobs →
-                    </Link>
-
-                </div>
-
-                <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-
-                    {jobs.map(job => (
-                        <JobCard key={job._id} job={job} />
-                    ))}
-
-                </div>
-
-                {jobs.length === 0 && (
-                    <p>No jobs available yet.</p>
-                )}
-
             </section>
 
+            <section className="container-page !py-12 sm:!py-16">
+                <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-2 text-sm font-semibold text-blue-700">Explore opportunities</p><h2 className="text-3xl font-bold tracking-tight">Latest openings</h2><p className="mt-1 text-sm text-slate-500">{loading ? "Loading available roles..." : error ? "Jobs are temporarily unavailable." : total + " open roles available"}</p></div><Link className="inline-flex items-center gap-2 font-semibold text-blue-700" to="/jobs">View all jobs <ArrowRight size={17}/></Link></div>
+                {loading ? <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{Array.from({length:3},(_,i)=><div key={i} className="panel h-56 animate-pulse bg-slate-100"/>)}</div> : error ? <div role="alert" className="panel"><p className="text-slate-600">{error}</p><Link className="mt-3 inline-block font-semibold text-blue-700" to="/jobs">Go to job search</Link></div> : jobs.length ? <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{jobs.map(job=><JobCard key={job._id} job={job}/>)}</div> : <div className="panel flex items-center gap-4"><Briefcase size={30} className="text-slate-400"/><div><h3 className="font-semibold">No open jobs yet</h3><p className="text-sm text-slate-500">New listings will appear here once recruiters publish them.</p></div></div>}
+            </section>
+            <section className="border-t border-slate-200 bg-white">
+                <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 md:grid-cols-2">
+                    <div><h2 className="text-2xl font-bold">Hiring for your team?</h2><p className="mt-2 max-w-lg leading-relaxed text-slate-600">Create a company profile, publish opportunities, and manage applications through the recruiter dashboard.</p></div>
+                    <div className="flex md:justify-end"><Link to={user?.role === "recruiter" ? "/recruiter" : user ? next : "/register"} className="btn-primary inline-flex items-center gap-2">{user ? "Open dashboard" : "Get started"} <ArrowRight size={16}/></Link></div>
+                </div>
+            </section>
         </>
     );
-};
-
-export default Home;
+}

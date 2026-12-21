@@ -1,3 +1,4 @@
+import ResumePanel from "../../components/ResumePanel";
 import { PicturePicker } from "../../components/Avatar";
 import SkillEditor, { cleanSkills } from "../../components/SkillEditor";
 import { useEffect, useState } from "react";
@@ -33,7 +34,7 @@ const Profile = () => {
 
     const [notice,setNotice] = useState("");
     const [reading,setReading] = useState(false);
-    const [fileKey,setFileKey] = useState(0);
+    const [deleting,setDeleting] = useState(false);
 
     async function autofill() {
         setReading(true);
@@ -216,7 +217,7 @@ const Profile = () => {
             setResumeAvailable(true);
             setFile(null);
 
-            setFileKey(n=>n+1);
+
             setUploading(false);
             toast.success("Resume uploaded");
             await autofill();
@@ -248,7 +249,8 @@ const Profile = () => {
 
     const deleteResume = async () => {
 
-        if (!window.confirm("Delete your resume?")) return;
+        if (!window.confirm("Delete your saved resume?")) return;
+        setDeleting(true);
 
         try {
 
@@ -263,7 +265,7 @@ const Profile = () => {
         } catch (error) {
 
             toast.error(getError(error));
-        }
+        } finally { setDeleting(false); }
     };
 
     if (status==="loading") return <p role="status">Loading profile…</p>;
@@ -272,75 +274,13 @@ const Profile = () => {
         <div className="space-y-5">
             <h1 className="text-3xl font-bold">My profile</h1>
             <PicturePicker/>
-            <fieldset disabled={uploading || reading || saving} className="panel min-w-0 space-y-4">
-
-                <h2 className="text-xl font-bold">
-                    Resume
-                </h2>
-
-                <p className="text-sm text-slate-500">
-                    Upload a text-based PDF (up to 5 MB) to fill blank fields and add skills from the first five pages. Review the results before saving. Recruiters whose jobs you apply to can access your resume.
-                </p>
-
-                <input
-                    type="file" key={fileKey}
-                    accept="application/pdf,.pdf"
-                    aria-label="Choose resume PDF" className="field"
-                    onChange={e => setFile(e.target.files[0])}
-                />
-
-                <button
-                    onClick={uploadResume}
-                    disabled={!file}
-                    className="btn-primary"
-                >
-                    {uploading ? "Uploading..." : "Upload & autofill"}
-                </button>
-
-                {resumeAvailable && !file && <button type="button" className="btn-secondary ml-2" onClick={autofill}>Autofill from saved PDF</button>}
-                {resume?.filename && (
-
-                    <div className="rounded-lg bg-slate-100 p-4">
-
-                        <p className="mb-3 font-medium">
-                            {resume.originalName}
-                        </p>
-
-                        {!resumeAvailable && <p className="mb-3 text-sm text-amber-800">This previously uploaded file is no longer available. Upload your PDF again to enable matching and downloads.</p>}
-                        {resumeAvailable && <p className="mb-3 text-sm text-emerald-700">Resume available</p>}
-                        <div className="flex flex-wrap gap-3">
-
-                            <button
-                                disabled={!resumeAvailable}
-                                onClick={handleDownload}
-                                className="btn-secondary"
-                            >
-                                Download
-                            </button>
-
-                            <button
-                                onClick={deleteResume}
-                                className="rounded-lg bg-red-600
-                                px-5 py-3 text-white"
-                            >
-                                Delete
-                            </button>
-
-                        </div>
-
-                    </div>
-
-                )}
-
-            </fieldset>
-
-            <div role="status" aria-live="polite">
-                {(reading || notice) && <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-                    {reading ? "Reading your resume…" : notice}
-                </div>}
-            </div>
+            <ResumePanel resume={resume} available={resumeAvailable} file={file}
+                onChoose={value=>{ setFile(value); setNotice(""); }}
+                onUpload={uploadResume} onAutofill={autofill} onDownload={handleDownload}
+                onDelete={deleteResume} uploading={uploading} reading={reading}
+                deleting={deleting} saving={saving} notice={notice}/>
             <form autoComplete="off" onSubmit={saveProfile}>
-                <fieldset disabled={saving || uploading || reading} className="min-w-0 space-y-5">
+                <fieldset disabled={saving || uploading || reading || deleting} className="min-w-0 space-y-5">
                     <section className="panel space-y-4">
                         <h2 className="text-xl font-bold">Personal details</h2>
                         <div className="grid gap-4 sm:grid-cols-2">

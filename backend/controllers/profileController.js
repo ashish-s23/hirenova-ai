@@ -17,6 +17,7 @@ const updateProfile = async (req, res) => {
             location,
             github,
             linkedin,
+            additionalLinks,
             portfolio
         } = req.body;
 
@@ -33,6 +34,7 @@ const updateProfile = async (req, res) => {
                 location,
                 github,
                 linkedin,
+                additionalLinks,
                 portfolio
             },
             {
@@ -101,8 +103,8 @@ const autofillResume = async (req, res) => {
         const bytes = await readResumeBuffer(profile);
         const extractText = require("../utils/resumeParser");
         const profileFromResume = require("../utils/profileFromResume");
-        const text = await extractText(bytes, { first: 5 });
-        return res.json({ fields: profileFromResume(text) });
+        const { text, links } = await extractText(bytes, { first: 5, includeLinks: true });
+        return res.json({ fields: profileFromResume(text, links) });
     } catch (error) {
         return res.status(error.status === 404 ? 404 : 422).json({
             message: "Couldn't read the saved PDF. Try a text-based PDF or fill in the profile manually."

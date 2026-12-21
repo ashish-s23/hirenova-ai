@@ -45,6 +45,15 @@ const profileSchema = new mongoose.Schema({
     portfolio: {
         type: String
     },
+    additionalLinks: {
+        type: [{type: String, trim: true, maxlength: 1500, validate: value => {
+            try {
+                const url = new URL(value);
+                return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password;
+            } catch { return false; }
+        }}],
+        validate: values => values.length <= 40
+    },
     resume: {
         filename: String,
         originalName: String,

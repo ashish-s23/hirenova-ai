@@ -18,6 +18,7 @@ const Profile = () => {
         github: "",
         linkedin: "",
         portfolio: "",
+        additionalLinks: [],
         education: [],
         experience: []
     });
@@ -44,13 +45,40 @@ const Profile = () => {
             const added = [];
             for (const [key,label] of Object.entries({
                 phone:"phone", location:"location", bio:"bio", github:"GitHub",
-                linkedin:"LinkedIn", portfolio:"portfolio", education:"education", experience:"experience"
+                linkedin:"LinkedIn", portfolio:"portfolio", education:"education"
             })) {
                 const empty = Array.isArray(form[key]) ? !form[key].length : !form[key].trim();
                 if (empty && fields[key]?.length) {
                     next[key] = fields[key];
                     added.push(label);
                 }
+            }
+            const norm = value => (value || "").trim().toLowerCase().replace(/\s+/g," ");
+            const jobs = form.experience.map(job=>({...job}));
+            for (const job of fields.experience || []) {
+                const existing = jobs.find(item=>norm(item.position)===norm(job.position) &&
+                    norm(item.company)===norm(job.company) &&
+                    (!item.duration || !job.duration || norm(item.duration)===norm(job.duration)));
+                if (!existing) jobs.push(job);
+                else for (const key of ["duration","description"]) {
+                    if (!existing[key] && job[key]) existing[key]=job[key];
+                }
+            }
+            if (JSON.stringify(jobs)!==JSON.stringify(form.experience)) {
+                next.experience=jobs;
+                added.push("experience");
+            }
+            const normalizeLink = url => url.trim().replace(/\/$/,"");
+            const links = [...form.additionalLinks];
+            const seen = new Set([next.github,next.linkedin,next.portfolio,...links].map(normalizeLink));
+            for (const link of [fields.github, fields.linkedin, fields.portfolio, ...(fields.additionalLinks || [])]) {
+                if (!link || seen.has(normalizeLink(link)) || links.length>=40) continue;
+                links.push(link);
+                seen.add(normalizeLink(link));
+            }
+            if (links.length>form.additionalLinks.length) {
+                next.additionalLinks=links;
+                added.push("additional links");
             }
             if (fields.skills?.length) {
                 next.skills = cleanSkills([...form.skills,...fields.skills]);
@@ -81,6 +109,7 @@ const Profile = () => {
                 github: p.github || "",
                 linkedin: p.linkedin || "",
                 portfolio: p.portfolio || "",
+                additionalLinks: p.additionalLinks || [],
                 education: p.education || [],
                 experience: p.experience || []
             });
@@ -146,8 +175,10 @@ const Profile = () => {
         const skills = cleanSkills([...form.skills,...pending]);
         setSaving(true);
         try {
-            await api.put("/profile/update", {...form, skills});
-            setForm(prev=>({...prev,skills}));
+            const additionalLinks=[...new Set(form.additionalLinks.map(link=>link.trim()).filter(Boolean))];
+            const saved=await api.put("/profile/update", {...form, skills, additionalLinks});
+            if (additionalLinks.length && !saved.data.profile?.additionalLinks) return toast.error("Additional links were not saved. Retry after the backend updates.");
+            setForm(prev=>({...prev,skills,additionalLinks}));
             setDraft("");
             setNotice("");
             toast.success("Profile updated successfully");
@@ -328,6 +359,18 @@ const Profile = () => {
                             {Object.entries({github:"GitHub",linkedin:"LinkedIn",portfolio:"Portfolio"}).map(([field,label])=>
                                 <label className="hn-auth-label" key={field}>{label}<input className="field mt-2 font-normal" placeholder="https://" inputMode="url" name={field} value={form[field]} onChange={handleChange}/></label>)}
                         </div>
+                        <div className="mt-5 border-t border-slate-200 pt-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h3 className="font-semibold">Projects, coding profiles & other links</h3>
+                                <button type="button" className="text-sm font-semibold text-blue-700" disabled={form.additionalLinks.length>=40} onClick={()=>addItem("additionalLinks","")}>+ Add link</button>
+                            </div>
+                            <p className="my-2 text-xs text-slate-600">Check each destination before saving. Remove private or unwanted links.</p>
+                            {form.additionalLinks.map((link,i)=><div className="mt-3 flex items-center gap-2" key={i}>
+                                <input className="field min-w-0 text-sm" aria-label={"Additional link "+(i+1)} type="url" pattern="https?://.+" maxLength={1500} placeholder="https://" value={link}
+                                    onChange={e=>{const value=e.target.value;setForm(prev=>({...prev,additionalLinks:prev.additionalLinks.map((url,j)=>j===i?value:url)}));}}/>
+                                <button type="button" className="text-sm text-red-700" aria-label={"Remove link "+(i+1)} onClick={()=>removeItem("additionalLinks",i)}>Remove</button>
+                            </div>)}
+                        </div>
                     </section>
                     {["education","experience"].map(section=>{
                         const school=section==="education";
@@ -339,6 +382,9 @@ const Profile = () => {
                             </div>
                             {form[section].map((item,index)=><div key={index} className="grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2">
                                 {Object.entries(fields).map(([key,label])=>{
+                                    if (key==="description") return <label key={key} className="hn-auth-label sm:col-span-2">Responsibilities and achievements
+                                        <textarea rows={4} className="field mt-2 font-normal" value={item.description||""} onChange={e=>updateItem(section,index,key,e.target.value)}/>
+                                    </label>;
                                     const year=key.endsWith("Year");
                                     return <label key={key} className="hn-auth-label">{label}
                                         <input type={year?"number":"text"} className="field mt-2 font-normal" value={item[key]??""}

@@ -46,6 +46,23 @@ describe("API protections (no database connection)", () => {
         const res = await request(app).post("/api/auth/register").send({ name: "Demo", email: "demo@example.com", password: "not-a-real-password", role: "admin" });
         expect(res.status).toBe(400);
     });
+    test("allows the deployed Netlify frontend", async () => {
+        const origin = "https://hirenova-ai-portal.netlify.app";
+        const res = await request(app).get("/").set("Origin", origin);
+        expect(res.status).toBe(200);
+        expect(res.headers["access-control-allow-origin"]).toBe(origin);
+    });
+    test("allows login preflight from the deployed frontend", async () => {
+        const origin = "https://hirenova-ai-portal.netlify.app";
+        const res = await request(app)
+            .options("/api/auth/login")
+            .set("Origin", origin)
+            .set("Access-Control-Request-Method", "POST")
+            .set("Access-Control-Request-Headers", "content-type,authorization");
+        expect(res.status).toBe(204);
+        expect(res.headers["access-control-allow-origin"]).toBe(origin);
+        expect(res.headers["access-control-allow-methods"]).toContain("POST");
+    });
     test("rejects unapproved browser origin", async () => {
         const res = await request(app).get("/").set("Origin", "https://unapproved.example.invalid");
         expect(res.status).toBe(403);

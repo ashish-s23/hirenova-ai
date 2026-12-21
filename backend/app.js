@@ -32,16 +32,19 @@ if (process.env.TRUST_PROXY === "1") {
 
 app.use(helmet());
 
-const allowedOrigins = (
-    process.env.CLIENT_URL || "http://localhost:5173"
-)
+// Trust only this project's deployed frontend and explicitly configured origins.
+// Keep the production portal available even if CLIENT_URL was omitted on Render.
+const productionOrigin = "https://hirenova-ai-portal.netlify.app";
+const configuredOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
     .split(",")
-    .map(origin => origin.trim())
+    .map(origin => origin.trim().replace(/\/+$/, ""))
     .filter(Boolean);
+
+const allowedOrigins = new Set([productionOrigin, ...configuredOrigins]);
 
 app.use(cors({
     origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin || allowedOrigins.has(origin)) {
             return callback(null, true);
         }
 

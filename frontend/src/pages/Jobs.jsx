@@ -38,9 +38,11 @@ export default function Jobs() {
 
     return (
         <div className="container-page">
-            <header className="mb-7">
-                <h1 className="text-3xl font-bold sm:text-4xl">Find your next opportunity</h1>
-                <p className="mt-2 text-slate-500">Explore open roles by location, skill, or job type.</p>
+            <header className="mb-6 rounded-2xl bg-gradient-to-br from-slate-950 to-indigo-900 p-7 text-white sm:p-10">
+                <p className="mb-3 text-sm font-semibold text-indigo-200">Career opportunities</p>
+                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Find your next opportunity</h1>
+                <p className="mt-2 text-slate-300">Explore roles by location, skill, or job type.</p>
+                <div className="mt-6 flex flex-wrap gap-2">{["Full-time","Internship","Part-time","Contract"].map(type=><button key={type} type="button" aria-pressed={jobType===type} className={"rounded-full border px-3.5 py-1.5 text-sm font-medium "+(jobType===type?"border-white bg-white text-indigo-900":"border-white/30 bg-white/5 text-white hover:bg-white/15")} onClick={()=>{const next=new URLSearchParams(params); if(jobType===type)next.delete("jobType");else next.set("jobType",type);next.delete("page");setParams(next);}}>{type}</button>)}</div>
             </header>
             <form onSubmit={submit} className="panel mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <label className="text-sm font-medium">Keyword<input className="field mt-1" placeholder="React, developer..." value={filters.keyword} onChange={e => setFilters({...filters, keyword:e.target.value})} /></label>
@@ -51,7 +53,7 @@ export default function Jobs() {
             {loading ? <div role="status" className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{Array.from({length:6},(_,i)=><div key={i} className="panel h-60 animate-pulse bg-slate-100"/>)}<span className="sr-only">Loading jobs...</span></div>
             : error ? <div role="alert" className="panel space-y-3"><p className="text-red-700">{error}</p><button className="btn-secondary" onClick={()=>setRetry(i=>i+1)}>Try again</button></div>
             : <>
-                <p className="mb-4 text-sm text-slate-500">{data.total} open {data.total === 1 ? "job" : "jobs"} found</p>
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-bold text-slate-900">Search results</h2><p className="mt-1 text-sm text-slate-500">{data.total} {data.total === 1 ? "listing" : "listings"} found</p></div><p className="text-xs text-slate-500">Demo jobs are labelled and do not accept applications.</p></div>
                 {data.jobs.length ? <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{data.jobs.map(job => <JobCard key={job._id} job={job} />)}</div> : <div className="panel py-12 text-center"><h2 className="text-lg font-semibold">No matching jobs</h2><p className="mt-2 text-slate-500">Try a different keyword or clear your filters.</p></div>}
                 {(data.totalPages > 1 || page > 1) && <nav aria-label="Job results pages" className="mt-7 flex items-center justify-center gap-4"><button className="btn-secondary inline-flex items-center gap-1" disabled={page<=1} onClick={()=>goToPage(page-1)}><ChevronLeft size={16} />Previous</button><span className="text-sm text-slate-500">Page {page} of {Math.max(data.totalPages, 1)}</span><button className="btn-secondary inline-flex items-center gap-1" disabled={page>=data.totalPages} onClick={()=>goToPage(page+1)}>Next<ChevronRight size={16} /></button></nav>}
             </>}

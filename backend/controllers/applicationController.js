@@ -20,6 +20,10 @@ const applyJob = async (req, res) => {
             });
         }
 
+        if (job.isDemo) {
+            return res.status(400).json({ message: "This is a demonstration listing and does not accept applications." });
+        }
+
         if (job.status !== "open") {
             return res.status(400).json({
                 message: "Job applications are closed"

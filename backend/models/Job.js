@@ -47,6 +47,10 @@ const jobSchema = new mongoose.Schema({
         ref: "User",
         required: true
     },
+    isDemo: {
+        type: Boolean,
+        default: false
+    },
     status: {
         type: String,
         enum: ["open", "closed"],

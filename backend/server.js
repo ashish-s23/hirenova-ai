@@ -23,6 +23,14 @@ const startServer = async () => {
 
         await dbConnection();
 
+        if (process.env.SEED_DEMO_JOBS === "true") {
+            try {
+                await require("./services/seedDemoJobs")();
+            } catch (error) {
+                console.error("Demo job seeding failed:", error.name);
+            }
+        }
+
         app.listen(PORT, "0.0.0.0", () => {
 
             console.log(`Server running on port ${PORT}`);

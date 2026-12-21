@@ -99,6 +99,7 @@ const JobDetails = () => {
 
             <div className="panel space-y-6">
 
+                {job.isDemo && <div role="note" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><strong>Demo job.</strong> This fictional listing is provided to explore the platform. It does not accept real applications; salary and requirements are illustrative.</div>}
                 <h1 className="text-3xl font-bold">
                     {job.title}
                 </h1>
@@ -152,7 +153,7 @@ const JobDetails = () => {
                     </Link>
                 )}
 
-                {(!user || user.role === "candidate") && (
+                {!job.isDemo && (!user || user.role === "candidate") && (
 
                     <button
                         onClick={applyJob}

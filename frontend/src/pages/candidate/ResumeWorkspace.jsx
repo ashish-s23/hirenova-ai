@@ -153,14 +153,14 @@ export default function ResumeWorkspace() {
                     <label className="block text-sm font-medium" htmlFor="match-job">Job</label>
                     <select id="match-job" className="field" value={selected} onChange={e => { setSelected(e.target.value); setResult(null); }} disabled={jobLoading || busy}>
                         <option value="">{jobLoading ? "Loading jobs..." : "Select a job"}</option>
-                        {options.map(job => <option key={job._id} value={job._id}>{job.title} — {job.company?.name || "Company"}</option>)}
+                        {options.map(job => <option key={job._id} value={job._id}>{job.title} — {job.company?.name || "Company"}{job.isDemo ? " (Demo)" : ""}</option>)}
                     </select>
                     {!options.length && !jobLoading && !jobError && <p className="text-sm text-slate-500">No open jobs found. Try another search.</p>}
                     <button className="btn-primary" disabled={!hasResume || !jobSelected || busy} onClick={analyze}>{busy ? "Comparing..." : "Compare resume"}</button>
                     {!hasResume && !profileLoading && <p className="text-sm text-slate-500">Upload a readable PDF in My Profile first.</p>}
                 </section>
                 {result && <section className="panel space-y-5">
-                    <h2 className="text-xl font-bold">{result.job.title}</h2>
+                    <h2 className="text-xl font-bold">{result.job.title}{result.job.isDemo ? " (Demo)" : ""}</h2>
                     <MatchScore result={result.analysis} />
                     <div className="border-t border-slate-100 pt-4">
                         <h3 className="font-semibold">Resume improvement suggestions</h3>
@@ -181,7 +181,7 @@ export default function ResumeWorkspace() {
                         <h3 className="mb-3 font-semibold">Detected technical skills</h3>
                         <div className="flex flex-wrap gap-2">{recommendations.extractedSkills?.length ? recommendations.extractedSkills.map(s => <span key={s} className="rounded-lg bg-blue-50 px-3 py-1 text-sm text-blue-700">{s}</span>) : <p className="text-sm text-slate-500">No catalogued skills detected.</p>}</div>
                     </section>
-                    {recommendations.recommendations?.length ? recommendations.recommendations.map(item => <section className="panel space-y-4" key={item.job._id}><div><h3 className="text-lg font-bold">{item.job.title}</h3><p className="text-sm text-slate-500">{item.job.company?.name} · {item.job.location}</p></div><MatchScore result={item} /><Link className="font-semibold text-blue-700" to={"/jobs/" + item.job._id}>View details →</Link></section>) : <p className="panel text-sm text-slate-500">No open jobs are available.</p>}
+                    {recommendations.recommendations?.length ? recommendations.recommendations.map(item => <section className="panel space-y-4" key={item.job._id}><div><h3 className="text-lg font-bold">{item.job.title}{item.job.isDemo ? " (Demo)" : ""}</h3><p className="text-sm text-slate-500">{item.job.company?.name} · {item.job.location}</p></div><MatchScore result={item} /><Link className="font-semibold text-blue-700" to={"/jobs/" + item.job._id}>View details →</Link></section>) : <p className="panel text-sm text-slate-500">No open jobs are available.</p>}
                 </>}
             </>}
 

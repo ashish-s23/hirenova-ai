@@ -48,6 +48,10 @@ For local development, the frontend defaults to `http://localhost:8000/api`. For
 
 Admin setup: configure `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 12 characters) in the backend environment, then run `node scripts/createAdmin.js` from the backend directory. Public registration cannot grant admin privileges.
 
+## Demo job listings
+
+Set `SEED_DEMO_JOBS=true` in the backend environment and restart/redeploy the backend to insert twenty synthetic job listings into the connected demo database. Seed records use deterministic IDs and insert-only updates to avoid duplicates and avoid overwriting existing jobs. Set the flag back to false after the first successful seed if desired. All sample listings are labelled "Demo job"; requests to apply to them are rejected by the backend. The listings can still be searched and used for resume matching. Use only a demonstration database.
+
 ## Quality checks
 
 ```bash

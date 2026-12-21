@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { isResumeDataSizeAllowed } = require("../services/resumeStorage");
 
 const profileSchema = new mongoose.Schema({
     userId: {
@@ -55,7 +56,7 @@ const profileSchema = new mongoose.Schema({
     resumeData: {
         type: Buffer,
         select: false,
-        validate: { validator: value => !value || value.length <= 5 * 1024 * 1024, message: "Resume exceeds 5 MB" }
+        validate: { validator: isResumeDataSizeAllowed, message: "Resume exceeds 5 MB" }
     }
 }, {
     timestamps: true,

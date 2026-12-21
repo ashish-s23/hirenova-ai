@@ -115,7 +115,21 @@ const uploadResume = async (req, res) => {
         await removeLegacyResume(oldProfile?.resume);
         res.status(200).json({ message: "Resume uploaded successfully", resume: profile.resume, resumeAvailable: true });
     } catch (error) {
-        res.status(500).json({ message: "Failed to upload resume" });
+        // Log only a known error classification; never dump PDF bytes, credentials,
+        // request bodies, usernames, or full database error messages.
+        console.error("Resume upload failed", {
+            name: error.name,
+            code: typeof error.code === "number" ? error.code : undefined,
+            validationFields: Object.keys(error.errors || {}).filter(field =>
+                ["resume", "resumeData", "resume.filename", "resume.originalName", "resume.uploadedAt", "resume.storage", "userId"].includes(field))
+        });
+        if (error.name === "ValidationError") {
+            return res.status(400).json({ message: "Resume could not be validated. Please upload a valid PDF under 5 MB." });
+        }
+        if (error.code === 11000) {
+            return res.status(409).json({ message: "A profile update conflicted with your upload. Please try again." });
+        }
+        return res.status(500).json({ message: "Failed to store resume. Please try again." });
     }
 };
 

@@ -4,6 +4,19 @@ const path = require("node:path");
 const MAX_RESUME_BYTES = 5 * 1024 * 1024;
 const legacyDirectory = path.join(__dirname, "../uploads/resumes");
 
+// Mongoose query updates may validate a BSON Binary rather than a Node Buffer.
+function isResumeDataSizeAllowed(value) {
+    if (value == null) return true;
+    let size;
+    if (Buffer.isBuffer(value)) size = value.length;
+    else if (value._bsontype === "Binary" && typeof value.length === "function") {
+        size = value.length();
+    } else {
+        return false;
+    }
+    return Number.isSafeInteger(size) && size > 0 && size <= MAX_RESUME_BYTES;
+}
+
 function isValidPdf(buffer) {
     return Buffer.isBuffer(buffer) && buffer.length > 5 &&
         buffer.length <= MAX_RESUME_BYTES &&
@@ -66,4 +79,4 @@ async function removeLegacyResume(resume) {
     catch (error) { if (error.code !== "ENOENT") console.warn("Legacy resume cleanup failed"); }
 }
 
-module.exports = { MAX_RESUME_BYTES, isValidPdf, cleanOriginalName, readResumeBuffer, legacyResumeExists, removeLegacyResume };
+module.exports = { MAX_RESUME_BYTES, isResumeDataSizeAllowed, isValidPdf, cleanOriginalName, readResumeBuffer, legacyResumeExists, removeLegacyResume };

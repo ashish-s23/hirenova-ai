@@ -1,4 +1,4 @@
-const { MAX_RESUME_BYTES, isValidPdf, cleanOriginalName, readResumeBuffer } = require("../services/resumeStorage");
+const { MAX_RESUME_BYTES, isResumeDataSizeAllowed, isValidPdf, cleanOriginalName, readResumeBuffer } = require("../services/resumeStorage");
 const Profile = require("../models/Profile");
 
 const sample = Buffer.from("%PDF-1.7\nfictional test content");
@@ -36,4 +36,15 @@ test("PDF bytes are excluded from normal profile JSON", () => {
 test("sanitizes original filenames",()=>{
     expect(cleanOriginalName("C:\\fakepath\\sample.pdf")).toBe("sample.pdf");
     expect(cleanOriginalName("resume.exe")).toBe("resume.pdf");
+});
+
+
+test("allows regular Buffers and Mongoose's BSON Binary update values", async () => {
+    const bufferPath = Profile.schema.path("resumeData");
+    const binary = bufferPath.castForQuery(null, sample);
+    expect(binary._bsontype).toBe("Binary");
+    expect(isResumeDataSizeAllowed(sample)).toBe(true);
+    expect(isResumeDataSizeAllowed(binary)).toBe(true);
+    expect(isResumeDataSizeAllowed(bufferPath.castForQuery(null, Buffer.alloc(MAX_RESUME_BYTES + 1)))).toBe(false);
+    await expect(bufferPath.doValidate(binary, null, { updateValidator: true })).resolves.toBeUndefined();
 });

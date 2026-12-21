@@ -47,61 +47,13 @@ const AdminLayout = () => {
     ];
 
     return (
-
-        <div className="mx-auto flex max-w-7xl flex-col
-            gap-6 px-4 py-8 md:flex-row">
-
-            <aside className="h-fit w-full rounded-xl
-                bg-slate-950 p-5 text-white md:w-64">
-
-                <div className="mb-8 flex items-center gap-2">
-
-                    <ShieldCheck className="text-blue-400" />
-
-                    <h2 className="text-xl font-bold">
-                        Admin Panel
-                    </h2>
-
-                </div>
-
-                <div className="space-y-2">
-
-                    {links.map(({ name, path, Icon }) => (
-
-                        <NavLink
-                            key={path}
-                            to={path}
-                            end
-                            className={({ isActive }) =>
-                                `flex items-center gap-3 rounded-lg
-                                px-4 py-3 ${
-                                    isActive
-                                    ? "bg-blue-600"
-                                    : "hover:bg-slate-800"
-                                }`
-                            }
-                        >
-
-                            <Icon size={20} />
-
-                            {name}
-
-                        </NavLink>
-
-                    ))}
-
-                </div>
-
+        <div className="hn-dashboard">
+            <aside className="hn-sidebar">
+                <div className="hn-sidebar-title flex items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-200 text-slate-900"><ShieldCheck size={23}/></span><div><h2 className="font-bold">Admin workspace</h2><p className="text-xs text-slate-300">Platform management</p></div></div>
+                <nav aria-label="Admin navigation" className="hn-sidebar-nav space-y-0 md:space-y-1">{links.map(({name,path,Icon})=><NavLink key={path} to={path} end className={({isActive})=>"hn-sidebar-link"+(isActive?" active":"")}><Icon size={19} className="shrink-0"/>{name}</NavLink>)}</nav>
             </aside>
-
-            <main className="min-w-0 flex-1">
-
-                <Outlet />
-
-            </main>
-
+            <div className="hn-workspace"><Outlet/></div>
         </div>
     );
 };
-
 export default AdminLayout;

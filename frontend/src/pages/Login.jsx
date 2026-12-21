@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getError } from "../api/axios";
 import toast from "react-hot-toast";
+import AuthShell from "../components/AuthShell";
 
 const Login = () => {
 
@@ -12,6 +13,7 @@ const Login = () => {
     });
 
     const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
 
     const { login } = useAuth();
     const navigate = useNavigate();
@@ -58,59 +60,14 @@ const Login = () => {
     };
 
     return (
-        <div className="mx-auto max-w-md px-4 py-16">
-
-            <form onSubmit={handleSubmit}
-                className="panel space-y-5">
-
-                <h1 className="text-center text-3xl font-bold">
-                    Welcome Back
-                </h1>
-
-                <p className="text-center text-slate-500">
-                    Login to your HireNova AI account
-                </p>
-
-                <input
-                    type="email"
-                    name="email"
-                    placeholder="Email address"
-                    className="field"
-                    value={form.email}
-                    onChange={handleChange}
-                    required
-                />
-
-                <input
-                    type="password"
-                    name="password"
-                    placeholder="Password"
-                    className="field"
-                    value={form.password}
-                    onChange={handleChange}
-                    required
-                />
-
-                <button
-                    disabled={loading}
-                    className="btn-primary w-full"
-                >
-                    {loading ? "Logging in..." : "Login"}
-                </button>
-
-                <p className="text-center">
-                    Don't have an account?{" "}
-
-                    <Link to="/register"
-                        className="text-blue-600">
-                        Register
-                    </Link>
-                </p>
-
+        <AuthShell heading="Welcome back" description="Sign in to your HireNova AI account.">
+            <form onSubmit={handleSubmit} className="space-y-5">
+                <label className="hn-auth-label">Email address<input className="field mt-2" type="email" name="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={handleChange} required/></label>
+                <label className="hn-auth-label">Password<div className="relative mt-2"><input className="field !pr-20" type={showPassword?"text":"password"} name="password" autoComplete="current-password" placeholder="Enter password" value={form.password} onChange={handleChange} required/><button type="button" className="absolute right-3 top-3.5 text-xs font-semibold text-blue-700" onClick={()=>setShowPassword(value=>!value)}>{showPassword?"Hide":"Show"}</button></div></label>
+                <button disabled={loading} className="btn-primary w-full">{loading?"Signing in...":"Sign in"}</button>
+                <p className="text-center text-sm text-slate-600">Don't have an account? <Link to="/register" className="font-semibold text-blue-700 hover:underline">Create account</Link></p>
             </form>
-
-        </div>
+        </AuthShell>
     );
 };
-
 export default Login;

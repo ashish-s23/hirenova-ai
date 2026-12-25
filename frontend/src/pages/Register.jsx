@@ -17,7 +17,7 @@ const Register = () => {
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
 
-    const { register } = useAuth();
+    const { register, login } = useAuth();
     const navigate = useNavigate();
 
     const handleChange = (e) => {
@@ -34,19 +34,25 @@ const Register = () => {
         setLoading(true);
 
         try {
-
             await register(form);
-
-            toast.success("Registration successful");
-            navigate("/login");
-
         } catch (error) {
-
             toast.error(getError(error));
-
-        } finally {
-
             setLoading(false);
+            return;
+        }
+
+        try {
+            const user = await login({
+                email: form.email,
+                password: form.password
+            });
+            toast.success("Account created");
+            navigate(user.role === "recruiter" ? "/recruiter" : "/candidate", {
+                replace: true
+            });
+        } catch {
+            toast.error("Account created. Please sign in to continue.");
+            navigate("/login", { replace: true });
         }
     };
 

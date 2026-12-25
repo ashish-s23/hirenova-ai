@@ -16,7 +16,7 @@ export default function JobCard({job}) {
     const {background,accent}=palettes[hash % palettes.length];
     return (
         <article className="hn-job-card">
-            <div className="hn-job-body" style={{background}}>
+            <div className="hn-job-body" style={{"--job-tint": background, "--job-accent": accent}}>
                 <div className="mb-4 flex items-center justify-between gap-2">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-sm font-bold shadow-sm" style={{color:accent}} aria-hidden="true">{initials}</span>
                     {job.isDemo && <span className="rounded-full bg-white/85 px-2.5 py-1 text-xs font-semibold text-slate-700">Demo job</span>}

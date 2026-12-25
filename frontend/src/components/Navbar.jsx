@@ -1,9 +1,31 @@
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
-import { BriefcaseBusiness, Menu, X, ChevronDown, LogOut, FileText, User, LayoutDashboard, FileSearch } from "lucide-react";
+import { Sun, Moon, BriefcaseBusiness, Menu, X, ChevronDown, LogOut, FileText, User, LayoutDashboard, FileSearch } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "./Avatar";
 import toast from "react-hot-toast";
+
+function ThemeToggle({ onToggle }) {
+    const [dark, setDark] = useState(() => document.documentElement.dataset.theme === "dark");
+    const label = dark ? "Switch to light mode" : "Switch to dark mode";
+
+    function toggleTheme() {
+        const next = dark ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        setDark(!dark);
+        try {
+            localStorage.setItem("hirenova-theme", next);
+        } catch { /* Keep the current theme for this session. */ }
+        onToggle();
+    }
+
+    return (
+        <button type="button" aria-label={label} title={label} onClick={toggleTheme}
+            className="hn-theme-toggle grid h-10 w-10 shrink-0 place-items-center rounded-full">
+            {dark ? <Sun size={20} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
+        </button>
+    );
+}
 
 export default function Navbar() {
     const {user,logout}=useAuth();
@@ -37,9 +59,10 @@ export default function Navbar() {
     return <nav ref={nav} aria-label="Main" className="sticky top-0 z-50 border-b border-slate-200 bg-white text-slate-900"
         onBlur={e=>{if(e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) close();}}
         onKeyDown={e=>{if(e.key==="Escape" && menu){close();trigger.current?.focus();}}}>
-        <div className="relative mx-auto flex max-w-7xl items-center gap-2 px-4 py-3 sm:px-6">
-            <Link to="/" onClick={close} className="hn-brand mr-auto text-lg sm:text-[22px]"><span className="hn-brand-icon"><BriefcaseBusiness size={20}/></span><span>HireNova <span className="text-blue-700">AI</span></span></Link>
+        <div className="relative mx-auto flex max-w-7xl items-center gap-1 px-2 py-3 min-[360px]:gap-2 min-[360px]:px-4 sm:px-6">
+            <Link to="/" onClick={close} className="hn-brand mr-auto text-base min-[360px]:text-lg sm:text-[22px]"><span className="hn-brand-icon"><BriefcaseBusiness size={20}/></span><span>HireNova <span className="text-blue-700">AI</span></span></Link>
             <div className="mr-4 hidden items-center gap-1 lg:flex">{navigation}</div>
+            <ThemeToggle onToggle={close} />
             {user?<div className="relative flex items-center gap-2">
                 {candidate && <Link className="hidden h-10 w-10 place-items-center rounded-full bg-slate-100 hover:bg-blue-100 sm:grid" aria-label="My applications" title="My applications" onClick={close} to="/candidate/applications"><FileText size={19}/></Link>}
                 <button className="flex items-center gap-1 rounded-full" aria-expanded={menu==="account"} aria-label="Account menu" onClick={e=>toggle("account",e)}><Avatar/><ChevronDown size={16}/></button>

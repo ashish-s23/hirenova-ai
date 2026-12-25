@@ -18,7 +18,7 @@ createRoot(document.getElementById("root")).render(
 
                 <App />
 
-                <Toaster position="top-right" />
+                <Toaster position="top-right" toastOptions={{ style: { background: "var(--hn-surface)", color: "var(--hn-ink)" } }} />
 
             </AuthProvider>
 

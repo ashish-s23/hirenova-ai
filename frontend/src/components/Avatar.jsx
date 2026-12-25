@@ -39,7 +39,7 @@ export default function Avatar({ size=40 }) {
     const {picture,user} = usePicture();
     const preset = choices.find(([name]) => name === picture);
     const initials = user?.name?.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join("").toUpperCase() || "H";
-    return <span aria-hidden="true" className="inline-grid shrink-0 place-items-center overflow-hidden rounded-full font-bold text-slate-800"
+    return <span aria-hidden="true" className="inline-grid shrink-0 place-items-center overflow-hidden rounded-full font-bold text-[#1d3348]"
         style={{width:size,height:size,fontSize:size*(preset ? .56 : .36),background:preset?.[2] || "#d6eaf8"}}>
         {picture?.startsWith("data:image/jpeg;base64,") ? <img src={picture} className="h-full w-full object-cover" alt=""/> : preset?.[1] || initials}
     </span>;

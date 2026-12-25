@@ -13,6 +13,15 @@
             content="HireNova AI - Job portal and recruitment platform"
         />
 
+        <!-- Set the palette before the first paint, including on deep links. -->
+        <script>
+            let theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            try {
+                const saved = localStorage.getItem("hirenova-theme");
+                if (saved === "dark" || saved === "light") theme = saved;
+            } catch { /* Storage can be disabled. */ }
+            document.documentElement.dataset.theme = theme;
+        </script>
         <title>HireNova AI | Find Your Dream Job</title>
     </head>
 

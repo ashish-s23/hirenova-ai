@@ -46,7 +46,7 @@ export default function Home() {
                     </form>
                     <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"><span className="text-slate-500">Popular searches:</span>{["React","Data Analyst","Python"].map(label=><Link key={label} to={"/jobs?keyword="+encodeURIComponent(label)} className="font-semibold text-indigo-800 underline decoration-indigo-200 underline-offset-4 hover:decoration-indigo-700">{label}</Link>)}</div>
                     <div className="mt-8 flex items-center gap-3 border-t border-indigo-200/70 pt-6">
-                        <span className="hn-icon-box !bg-white"><Briefcase size={20}/></span>
+                        <span className="hn-icon-box"><Briefcase size={20}/></span>
                         <p className="text-sm text-slate-600">{loading ? "Loading job listings…" : error ? "Browse available roles" : <><strong className="text-xl text-indigo-900">{total}</strong> listings to explore</>}</p>
                     </div>
                 </div>

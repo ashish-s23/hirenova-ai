@@ -200,3 +200,89 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .hn-quick-filter[aria-pressed=true] { background:#d9eaf6; border-color:#95b9d0; color:#223d52; font-weight:650; }
 .hn-sidebar-link.active { background:#cce9fa; color:#203647; }
 .hn-auth-aside { background:#202934; }
+
+:root { --hn-surface: #fff; }
+.hn-theme-toggle { color: #315b7e; background: #edf2f7; }
+.hn-theme-toggle:hover { background: #d9eaf6; }
+.hn-job-body { background: var(--job-tint); }
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --hn-paper: #0d1520;
+    --hn-ink: #edf4fc;
+    --hn-surface: #172331;
+    --hn-raised: #233448;
+    --hn-line: #374a60;
+    --hn-muted: #b4c5d8;
+    --hn-highlight: #a5d8ff;
+    --color-slate-100: var(--hn-raised);
+    --color-slate-200: var(--hn-line);
+    --color-blue-50: #192f47;
+    --color-indigo-50: #192f47;
+    --color-blue-100: #24415e;
+    --color-blue-200: #426183;
+    --color-indigo-200: #426183;
+    --color-red-50: #40232d;
+    --color-red-100: #512332;
+    --color-red-200: #803c4e;
+    --color-rose-50: #40232d;
+    --color-rose-700: #ffabb9;
+    --color-green-100: #173d35;
+    --color-emerald-50: #14352f;
+    --color-yellow-100: #433720;
+    --color-amber-50: #332c22;
+    --color-amber-200: #76613a;
+}
+
+[data-theme="dark"] {
+    :focus-visible { outline-color: var(--hn-highlight); }
+    ::placeholder { color: #9eb1c6; opacity: 1; }
+    :is(.bg-white, .panel, .btn-secondary, .field, .hn-category, .hn-job-card,
+        .hn-quick-filter, .hn-auth, .hn-hero, .hn-page-head, .hn-search, .hn-tab) {
+        background-color: var(--hn-surface);
+        border-color: var(--hn-line);
+        color: var(--hn-ink);
+    }
+    :is(.field, .hn-search) { background-color: #101b29; }
+    .field:focus { border-color: var(--hn-highlight); box-shadow: 0 0 0 3px #73baff33; }
+    .field option { background: #101b29; color: var(--hn-ink); }
+    :is(.text-slate-900, .text-slate-950, .text-slate-800, .hn-hero-title) { color: var(--hn-ink); }
+    :is(.text-slate-700, .text-slate-600, .hn-auth-label, .hn-nav-link) { color: #c5d5e7; }
+    :is(.text-slate-200, .text-slate-400, .text-slate-500) { color: var(--hn-muted); }
+    :is(.text-blue-500, .text-blue-600, .text-blue-700, .text-blue-800, .text-blue-900,
+        .text-indigo-600, .text-indigo-700, .text-indigo-800, .text-indigo-900,
+        .hn-hero-title em, .hn-icon-box) { color: var(--hn-highlight); }
+    :is(.text-amber-800, .text-amber-900, .text-yellow-700) { color: #ffda8c; }
+    :is(.text-emerald-700, .text-emerald-800, .text-green-600, .text-green-700) { color: #8ee6bb; }
+    :is(.text-red-600, .text-red-700, .text-red-800) { color: #ffadb9; }
+    :is(.border-slate-100, .border-slate-300) { border-color: var(--hn-line); }
+    .bg-sky-200 { color: #162b41; }
+    .via-white { --tw-gradient-via: var(--hn-surface); }
+    :is(.hn-icon-box, .hn-workspace thead, .hn-hero-preview, .hn-auth-aside, .hn-sidebar,
+        .hn-brand-icon, .hn-jobs-toolbar, .hn-job-link, .btn-secondary:hover,
+        .hn-tab:hover, .hn-quick-filter:hover, .hn-theme-toggle) { background: var(--hn-raised); }
+    .hn-theme-toggle { color: #ffd88a; }
+    :is(.hn-nav-link.active, .hn-nav-link:hover, .hn-role-option:has(input:checked),
+        .hn-tab[aria-pressed=true], .hn-quick-filter[aria-pressed=true], .hn-theme-toggle:hover) {
+        background: #294663;
+        color: #d5edff;
+        border-color: #689bc5;
+    }
+    .hn-role-option input { accent-color: var(--hn-highlight); }
+    :is(.btn-primary, .bg-slate-900.text-white:is(a,button), .hn-job-link:hover) {
+        color: #102338;
+        background: var(--hn-highlight);
+    }
+    :is(.btn-primary, .bg-slate-900.text-white:is(a,button)):hover { background: #cbe9ff; }
+    .hn-job-body { background: color-mix(in srgb, var(--job-accent) 31%, var(--hn-surface)); }
+    .hn-job-body [aria-hidden="true"].bg-white { background: var(--job-tint); }
+    .hn-job-body .bg-white\/85 { background: #0d152099; }
+    :is(.hn-chip, .hn-job-body .hn-chip, .hn-job-body .hn-skill) {
+        color: #e5eff9;
+        background: #ffffff0d;
+        border-color: #ffffff30;
+    }
+    .recharts-cartesian-axis-tick-value { fill: var(--hn-muted); }
+    .recharts-default-tooltip { background: var(--hn-surface) !important; border-color: var(--hn-line) !important; }
+    .recharts-tooltip-item { color: var(--hn-highlight) !important; }
+}
